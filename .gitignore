@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+.DS_Store
+llm_output
+llm_input.md
+ingest.sh
+ingest.py
+developer.md
+deploy.sh
+apply_changes.py
