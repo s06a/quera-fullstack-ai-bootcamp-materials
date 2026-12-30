@@ -27,7 +27,7 @@ class ContextPayload:
 
 
 POLICY = "You are a concise billing assistant. Answer strictly from docs. State exact refund window in days."
-QUESTION = "Can I get a refund on an annual plan after 20 days?"
+QUESTION = "Can I get a refund on an annual plan after 10 days?"
 
 
 def mock_responder(messages: list[dict], _t) -> LLMResponse:

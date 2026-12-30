@@ -1,0 +1,8 @@
+# Required: auto-loads .env in week_5/examples/llm_client.py
+python-dotenv>=1.0.0
+
+# Optional: exact OpenAI cl100k_base token counts in count_tokens_approx()
+tiktoken>=0.7.0
+
+# Avoid urllib3 v2 NotOpenSSLWarning on macOS system Python 3.9 (LibreSSL)
+urllib3<2; python_version < "3.10"

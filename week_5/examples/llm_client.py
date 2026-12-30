@@ -3,10 +3,17 @@ from __future__ import annotations
 
 import json, os, re, sys, time, urllib.error, urllib.request
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Callable
 
-DEFAULT_BASE_URL = "https://api.openai.com/v1"
-DEFAULT_MODEL = "gpt-4o-mini"
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parent / ".env")
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+
+DEFAULT_BASE_URL = "https://api.avalai.ir/v1"
+DEFAULT_MODEL = "deepseek-v4.1-flash"
+OPENAI_API_KEY="aa-hmajzxw5bb1tVFgQHJZtXx6cU96lHgE2PYZG0fVkSGQxdsbO"
 _MD_FENCE = "`" * 3
 
 
@@ -91,7 +98,7 @@ def call_llm(
     mock_fn: Callable[[list[dict[str, Any]], list[dict[str, Any]] | None], LLMResponse] | None = None,
 ) -> LLMResponse:
     """Call an OpenAI-compatible /chat/completions endpoint or fall back to mock_fn."""
-    model = os.getenv("LLM_MODEL", DEFAULT_MODEL)
+    model = os.getenv("LLM_MODEL") or DEFAULT_MODEL
     if not is_live_mode():
         if mock_fn is not None:
             resp = mock_fn(messages, tools)
@@ -101,7 +108,7 @@ def call_llm(
         p_toks = estimate_messages_tokens(messages) + (count_tokens_approx(json.dumps(tools)) if tools else 0)
         return LLMResponse("[MOCK] Set OPENAI_API_KEY for live mode.", p_toks, 0, 10, 15.0, used_mock=True, model=f"mock({model})")
 
-    base_url = os.getenv("OPENAI_BASE_URL", DEFAULT_BASE_URL).rstrip("/")
+    base_url = (os.getenv("OPENAI_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
     payload: dict[str, Any] = {"model": model, "messages": messages, "temperature": temperature, "max_tokens": max_tokens}
     if tools:
         payload["tools"] = tools
