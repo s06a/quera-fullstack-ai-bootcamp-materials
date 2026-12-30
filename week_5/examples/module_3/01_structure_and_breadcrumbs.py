@@ -1,11 +1,30 @@
-"""Module 3 Demo 1: Markdown structure-aware chunking with breadcrumb headers."""
+"""Module 3 Demo 1: Structure-Aware Chunking with Breadcrumb Headers.
+
+Why this matters:
+- Most "LLM hallucinations" in RAG are actually retrieval/chunking failures: slicing every N
+  characters cuts rules off from their exceptions and leaves orphaned numbers with zero context.
+
+The catch:
+- Splitting cleanly along `##` headings still loses context if the chunk body alone says
+  "Exceptions follow signed MSA terms" without telling search or the LLM which document, date,
+  or plan type that sentence belongs to. Prepending a breadcrumb fixes both search and grounding.
+
+Wrong vs. Right:
+- Wrong: fixed-size character chunks that split mid-sentence and omit document/section provenance.
+- Right: splitting on natural Markdown headings and prefixing `[Doc | Updated | Section]` to every
+  chunk so each piece is self-contained.
+
+What this demo does & what to look for:
+- Prints each chunk with its breadcrumb header and sends only `Annual Plans` to the live LLM—notice
+  how accurately the model answers the exception question from a single tiny chunk.
+"""
 from __future__ import annotations
 
 import re, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import LLMResponse, call_llm, estimate_messages_tokens, print_banner
+from llm_client import call_llm, print_banner
 
 POLICY_DOC = """## Monthly Plans
 Monthly plans may be refunded within 7 days of initial billing.
@@ -41,7 +60,6 @@ def main() -> None:
         [{"role": "system", "content": "Answer from the chunk only."},
          {"role": "user", "content": f"{chunks[1]}\n\nAre enterprise annual refunds standard?"}],
         max_tokens=60,
-        mock_fn=lambda m, _t: LLMResponse("No, enterprise contracts follow signed MSA terms (Annual Plans).", estimate_messages_tokens(m), 0, 11, 14.0),
     )
     print(f"LLM Answer: {resp.text}")
 

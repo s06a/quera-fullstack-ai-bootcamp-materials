@@ -1,4 +1,23 @@
-"""Exercise 5.2: Compact logs > max_lines while keeping head, error lines, tail, and log_id."""
+"""Exercise 5.2: Compact Oversized Build/Runtime Logs.
+
+Why this matters:
+- Dumping hundreds of raw `DEBUG` lines into an agent trace inflates costs and drowns out the
+  exact exception line across every subsequent turn.
+
+The catch:
+- Simply keeping `head` + `tail` can miss an `Exception:` buried in the middle, while deleting the
+  middle silently removes recoverability. Extract key error highlights from the middle AND include
+  an omission marker referencing `log_id` (`log_55`).
+
+Wrong (current bug) vs. Right (expected fix):
+- Wrong: returning all 183 raw lines verbatim.
+- Right: when lines exceed `max_lines`, keep head, an omission marker containing `log_id`, middle
+  error lines (`Error:`, `Exception:`, `FAIL `), and tail—keeping total output <= 32 lines.
+
+What you should understand & how to verify:
+- Filter noisy tool output inside the tool wrapper while keeping errors and an artifact pointer.
+- Run this script: assertions check <= 32 lines plus presence of `Redis refused` and `log_55`.
+"""
 from __future__ import annotations
 
 

@@ -1,4 +1,25 @@
-"""Module 1 Demo 1: Same prompt, different runtime context (ContextPayload)."""
+"""Module 1 Demo 1: Prompt vs. Runtime Context (`ContextPayload`).
+
+Why this matters:
+- Teams often blame "the prompt" or "the model getting dumber" when accuracy drops or bills spike.
+  In production, the prompt usually stays fixed while the surrounding runtime context silently fills
+  with stale docs, debug flags, and unrelated chat history.
+
+The catch:
+- A strong model may STILL answer `14 days` correctly on the `NOISY` call here. Do not let that
+  fool you: you still paid extra input tokens/latency, and conflicting stale rules + filler noise
+  trigger context rot and wrong answers once payloads scale up.
+
+Wrong vs. Right:
+- Wrong: dumping deprecated policies, debug metadata, filler release notes, and small talk into
+  every call just in case.
+- Right: assembling a typed `ContextPayload` containing only minimal metadata and the active rule.
+
+What this demo does & what to look for:
+- Sends the exact same `POLICY` and `QUESTION` twice: once `CLEAN`, once `NOISY`.
+- Compare `in_tokens` between both lines and understand that prompt quality is bounded by context
+  hygiene (cost, latency, and signal-to-noise ratio).
+"""
 from __future__ import annotations
 
 import sys
@@ -6,7 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import LLMResponse, call_llm, estimate_messages_tokens, print_banner
+from llm_client import call_llm, print_banner
 
 
 @dataclass
@@ -30,13 +51,6 @@ POLICY = "You are a concise billing assistant. Answer strictly from docs. State 
 QUESTION = "Can I get a refund on an annual plan after 10 days?"
 
 
-def mock_responder(messages: list[dict], _t) -> LLMResponse:
-    toks = estimate_messages_tokens(messages)
-    if "DEPRECATED_2024" in messages[1]["content"]:
-        return LLMResponse("Annual plans can be refunded within 30 days (old doc).", toks, 0, 11, 20.0)
-    return LLMResponse("No. Annual plans are only refundable within 14 days.", toks, 0, 11, 18.0)
-
-
 def main() -> None:
     print_banner("Prompt vs. Runtime Context")
     clean = ContextPayload(POLICY, "plan=annual", ["[2026 Policy] Annual plans: 14-day prorated refund."], [], QUESTION)
@@ -46,7 +60,7 @@ def main() -> None:
         [{"role": "user", "content": "Hi!"}, {"role": "assistant", "content": "Hello!"}], QUESTION,
     )
     for label, payload in [("CLEAN", clean), ("NOISY", noisy)]:
-        resp = call_llm(payload.to_messages(), mock_fn=mock_responder)
+        resp = call_llm(payload.to_messages())
         print(f"{label:<5} | in_tokens={resp.prompt_tokens:<4} | answer={resp.text}")
 
 

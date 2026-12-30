@@ -1,4 +1,23 @@
-"""Exercise 4.5: Use deepcopy in ContextCheckpoint.fork() so trials never mutate parent state."""
+"""Exercise 4.5: Isolate Forked Checkpoints with `deepcopy`.
+
+Why this matters:
+- Speculative branching only works if failed attempts can be rolled back cleanly. Shared mutable
+  references let a failed trial silently corrupt the parent checkpoint forever.
+
+The catch:
+- Even a shallow copy (`dict(self.pinned)` or `list(self.messages)`) is NOT enough here! Notice
+  the test mutates a *nested* list (`t.pinned["rules"].append("bad")`)—shallow copies still share
+  inner lists and dicts, so only `copy.deepcopy()` isolates them fully.
+
+Wrong (current bug) vs. Right (expected fix):
+- Wrong: `ContextCheckpoint(new_id, self.pinned, self.messages)` shares exact references.
+- Right: `ContextCheckpoint(new_id, deepcopy(self.pinned), deepcopy(self.messages))`.
+
+What you should understand & how to verify:
+- Context rollback requires deep isolation of nested mutable state.
+- Run this script: assertions confirm mutating `t.messages` and `t.pinned["rules"]` leaves parent
+  `p` completely untouched.
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass

@@ -1,4 +1,24 @@
-"""Exercise 1.5: Apply separate per-1M rates for uncached input, cached input, and output tokens."""
+"""Exercise 1.5: Fix Token-Cost Accounting Across Input, Cached & Output Rates.
+
+Why this matters:
+- Back-of-the-envelope estimates that treat all tokens equally wildly mispredict real monthly
+  bills—making teams ignore their two biggest levers: prompt caching and output length control.
+
+The catch:
+- Token pricing is strongly asymmetric: cached input is commonly 50-90% cheaper than uncached
+  input, while output tokens are commonly 3x-10x more expensive. Here, 1,000 output tokens cost
+  5x more than 10,000 cached input tokens!
+
+Wrong (current bug) vs. Right (expected fix):
+- Wrong: summing all tokens and multiplying by `price_in_per_m`.
+- Right: billing `uncached_input`, `cached_input`, and `output_tokens` separately per 1,000,000
+  tokens using their respective rates.
+
+What you should understand & how to verify:
+- Unit economics must track uncached input, cached input, and output tokens separately.
+- Run this script: the assertion verifies the exact cost for 2k uncached, 10k cached, and 1k
+  output tokens (`$0.024000`).
+"""
 from __future__ import annotations
 
 

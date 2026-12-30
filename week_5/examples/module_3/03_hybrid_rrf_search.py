@@ -1,11 +1,30 @@
-"""Module 3 Demo 3: Hybrid keyword + semantic rank fusion via RRF."""
+"""Module 3 Demo 3: Hybrid Search & Reciprocal Rank Fusion (RRF).
+
+Why this matters:
+- Dense vector search struggles on exact IDs (`ERR_TLS_4092`, invoice codes), while keyword search
+  (BM25) misses paraphrases (`stop my card from renewing` vs. `cancel automatic renewal`).
+
+The catch:
+- You cannot simply add BM25 scores (~0-20) to cosine similarity (0-1)—the larger scale swallows
+  the smaller one. RRF avoids magic weight tuning by summing `1 / (k + rank)` over *ranks* instead
+  of raw scores. (Note: this tiny demo mocks dense embeddings with synonym expansion so it runs
+  with zero extra dependencies.)
+
+Wrong vs. Right:
+- Wrong: vector-only search, keyword-only search, or adding incompatible raw scores together.
+- Right: running both lexical and semantic retrieval in parallel and fusing rankings with RRF.
+
+What this demo does & what to look for:
+- Prints `BM25`, `Dense`, and `RRF` lists for both a synonym query and an exact error-code query,
+  then answers using the top matched doc (`doc_b`).
+"""
 from __future__ import annotations
 
 import math, re, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import LLMResponse, call_llm, estimate_messages_tokens, print_banner
+from llm_client import call_llm, print_banner
 
 CORPUS = {
     "doc_a": "To cancel automatic renewal, open Billing > Subscription and toggle Auto-Renew off.",
@@ -46,7 +65,7 @@ def main() -> None:
         print(f"Q={q!r}\n  BM25={bm25} | Dense={dense} | RRF={fused}")
     resp = call_llm(
         [{"role": "user", "content": f"Context: {CORPUS['doc_b']}\nHow do I fix ERR_TLS_4092?"}],
-        max_tokens=40, mock_fn=lambda m, _t: LLMResponse("Renew the expired client certificate in Settings.", estimate_messages_tokens(m), 0, 9, 12.0),
+        max_tokens=40,
     )
     print(f"LLM Answer: {resp.text}")
 

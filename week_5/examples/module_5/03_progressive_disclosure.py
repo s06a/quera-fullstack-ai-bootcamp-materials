@@ -1,11 +1,29 @@
-"""Module 5 Demo 3: Progressive disclosure / lazy MCP-style capability loading."""
+"""Module 5 Demo 3: Progressive Disclosure / Lazy Tool Loading.
+
+Why this matters:
+- Exposing 50-100 enterprise tool schemas on every turn explodes startup token cost, degrades
+  attention, and exposes admin tools to workflows that only need read-only lookups.
+
+The catch:
+- Tradeoff with KV caching: changing the active tool list on *every single turn* breaks prefix
+  caching! Use lazy discovery when catalogs are huge, or keep small stable domain toolsets per
+  mode (e.g., "billing mode") when prefix-cache hit rate dominates.
+
+Wrong vs. Right:
+- Wrong: stuffing all 20 (or 100) tool definitions into every request unconditionally.
+- Right: searching a registry (`find_tools`) to load only the top relevant capabilities on demand.
+
+What this demo does & what to look for:
+- Prints the token drop from `All 20 tools` to `Lazy 2`, shows which 2 tools loaded, and confirms
+  the live LLM immediately picks `jira.create_issue` from that tiny subset.
+"""
 from __future__ import annotations
 
 import json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import LLMResponse, call_llm, count_tokens_approx, estimate_messages_tokens, print_banner
+from llm_client import call_llm, count_tokens_approx, print_banner
 
 REGISTRY = [{"name": f"svc_{i}.op_{i}", "desc": f"Internal legacy helper endpoint {i}."} for i in range(18)] + [
     {"name": "jira.create_issue", "desc": "Create a Jira bug ticket with title, project, and severity. Write."},
@@ -24,8 +42,8 @@ def main() -> None:
     print(f"All {len(REGISTRY)} tools={count_tokens_approx(json.dumps(REGISTRY))} tok vs Lazy 2={count_tokens_approx(json.dumps(loaded))} tok")
     print(f"Loaded: {[t['name'] for t in loaded]}")
     resp = call_llm(
-        [{"role": "user", "content": f"Tools: {loaded}\nTask: file a high-severity bug."}], max_tokens=40,
-        mock_fn=lambda m, _t: LLMResponse("Use jira.create_issue with severity='high'.", estimate_messages_tokens(m), 0, 9, 12.0),
+        [{"role": "user", "content": f"Tools: {loaded}\nTask: file a high-severity bug."}],
+        max_tokens=40,
     )
     print(f"LLM plan: {resp.text}")
 

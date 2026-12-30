@@ -1,11 +1,31 @@
-"""Module 3 Demo 4: Deduplication and resolving stale vs. superseding policies."""
+"""Module 3 Demo 4: Deduplication & Resolving Conflicting/Stale Policies.
+
+Why this matters:
+- Real enterprise corpora contain drafts, duplicates, and superseded handbooks. Feeding both
+  "30-day refund (2024)" and "14-day refund (2026)" into context forces the LLM to flip a coin.
+
+The catch:
+- Never rely on prompt wording alone to pick the latest policy when metadata already knows which
+  chunk is `deprecated` or superseded. Conversely, if two active documents have identical authority
+  and effective date and genuinely contradict each other, surface the conflict explicitly instead
+  of silently guessing.
+
+Wrong vs. Right:
+- Wrong: passing duplicate copies and deprecated policy versions straight into the prompt.
+- Right: dropping `status == "deprecated"` and keeping only the highest `(authority, effective_date)`
+  chunk per `policy_family` deterministically before generation.
+
+What this demo does & what to look for:
+- Reduces 4 messy chunks down to 2 active unique policies (`p_new`, `s_sla`) before calling the live
+  LLM to confirm the 14-day window.
+"""
 from __future__ import annotations
 
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import LLMResponse, call_llm, estimate_messages_tokens, print_banner
+from llm_client import call_llm, print_banner
 
 CHUNKS = [
     {"id": "p_old", "policy_family": "annual_refund", "authority": 1, "effective_date": "2024-01-01", "status": "deprecated", "text": "Annual plans: 30-day refund window."},
@@ -33,7 +53,7 @@ def main() -> None:
     ctx = "\n".join(c["text"] for c in clean)
     resp = call_llm(
         [{"role": "user", "content": f"Policies:\n{ctx}\nWhat is the annual refund window?"}],
-        max_tokens=30, mock_fn=lambda m, _t: LLMResponse("14 days.", estimate_messages_tokens(m), 0, 3, 12.0),
+        max_tokens=30,
     )
     print(f"LLM Answer: {resp.text}")
 

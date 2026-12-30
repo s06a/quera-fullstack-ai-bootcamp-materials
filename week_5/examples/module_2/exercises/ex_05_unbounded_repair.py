@@ -1,4 +1,24 @@
-"""Exercise 2.5: Strip Markdown JSON fences and cap repair retries at max_retries=1."""
+"""Exercise 2.5: Strip Markdown Code Fences & Bound JSON Repair Retries.
+
+Why this matters:
+- Even well-prompted models wrap JSON in triple-backtick code fences or truncate output under
+  `max_tokens`. Unbounded retry loops hang workers and burn unbounded token spend.
+
+The catch:
+- Calling `strip_json_fences()` only on the initial raw string misses the case where `repair_fn`
+  itself returns fenced JSON—strip on every candidate before `json.loads()`. And cap retries
+  strictly (`attempt <= max_retries`, so `max_retries=1` makes at most 1 call to `repair_fn`).
+
+Wrong (current bug) vs. Right (expected fix):
+- Wrong: no fence stripping and an infinite `while True` retry loop.
+- Right: strip fences before every parse, retry at most `max_retries` times, and raise `ValueError`
+  if parsing still fails once retries are exhausted.
+
+What you should understand & how to verify:
+- Deterministic cleanup (fence stripping) is free; LLM repair calls must always be bounded.
+- Run this script: a stub callback verifies fenced JSON takes 0 retries and broken JSON stops
+  with `ValueError` after exactly 1 retry.
+"""
 from __future__ import annotations
 
 import json, sys

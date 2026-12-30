@@ -1,4 +1,23 @@
-"""Exercise 1.4: Place critical rule at an edge (start/end) and trim noisy INFO lines to <= 5."""
+"""Exercise 1.4: Rescue a Buried Critical Rule & Trim Low-Signal Logs.
+
+Why this matters:
+- In incident-response and coding agents, burying a critical safety rule inside repetitive `INFO`
+  logs risks both positional recall failure and instruction dilution (context rot).
+
+The catch:
+- Do not naively slice `logs[-5:]` or `logs[:5]`—filtering blindly can accidentally drop the rare
+  `ERROR` line you actually need to diagnose the issue!
+
+Wrong (current bug) vs. Right (expected fix):
+- Wrong: inserting `rule` at `len(logs) // 2` surrounded by all 40 repetitive `INFO` heartbeats.
+- Right: placing `rule` at a window edge (start or end), keeping all non-`INFO` lines (like
+  `ERROR`), and capping `INFO` lines to at most `max_noise_lines` (default 5).
+
+What you should understand & how to verify:
+- Protect critical rules with both edge placement and aggressive noise filtering.
+- Run this script: assertions check edge placement, `INFO` count <= 5, and preservation of the
+  `ERROR disk 94%` line.
+"""
 from __future__ import annotations
 
 

@@ -35,7 +35,7 @@ cp .env.example .env   # run from the repository root
 
 | Variable | Required | Default (if unset) | Description |
 | --- | --- | --- | --- |
-| `OPENAI_API_KEY` | Yes (for live mode) | None (falls back to mock) | API key for your OpenAI-compatible provider |
+| `OPENAI_API_KEY` | Yes | None (raises `RuntimeError`) | API key for your OpenAI-compatible provider |
 | `OPENAI_BASE_URL` | No | `https://api.avalai.ir/v1` | Base URL ending in `/v1` |
 | `LLM_MODEL` | No | `deepseek-v4.1-flash` | Model name supported by `OPENAI_BASE_URL` |
 
@@ -65,7 +65,7 @@ OPENAI_BASE_URL=https://openrouter.ai/api/v1
 LLM_MODEL=openai/gpt-4o-mini
 ```
 
-Without `OPENAI_API_KEY` (or when passing `--mock`), scripts fall back to a clearly labeled deterministic mock responder.
+All LLM examples call the configured API directly—there is no mock fallback. Every example and exercise begins with a docstring describing what it demonstrates (or what bug to fix) and what to observe.
 
 ## Verify Your Configuration
 
@@ -77,7 +77,6 @@ import os, sys
 sys.path.insert(0, 'week_5/examples')
 import llm_client as c
 k = os.getenv('OPENAI_API_KEY')
-print('is_live_mode :', c.is_live_mode())
 print('API key set  :', bool(k), f'(len={len(k)})' if k else '')
 print('BASE_URL     :', os.getenv('OPENAI_BASE_URL') or c.DEFAULT_BASE_URL)
 print('LLM_MODEL    :', os.getenv('LLM_MODEL') or c.DEFAULT_MODEL)
@@ -90,11 +89,8 @@ print('Live test    :', c.call_llm([{'role': 'user', 'content': 'Reply with exac
 Run all commands from the repository root (scripts work from any working directory):
 
 ```bash
-# Live demo (banner should show [LIVE LLM])
+# Live demo (banner displays your active model name)
 python3 week_5/examples/module_1/01_prompt_vs_context.py
-
-# Force mock mode (no API call)
-python3 week_5/examples/module_1/03_prefix_kv_cache_order.py --mock
 
 # Student exercise (fails with AssertionError until you fix the # BUG: comment)
 python3 week_5/examples/module_1/exercises/ex_01_broken_prefix_cache.py
@@ -113,7 +109,7 @@ python3 week_5/examples/module_1/exercises/ex_01_broken_prefix_cache.py
 
 ## Common Issues
 
-- **Shows `[MOCK FALLBACK]` even with `.env`:** Check that `.env` is in the repository root or `week_5/examples/` (not a subfolder), has no typos in `OPENAI_API_KEY`, and `--mock` isn't passed.
+- **`RuntimeError: OPENAI_API_KEY is not set` even with `.env`:** Check that `.env` is in the repository root or `week_5/examples/` (not a subfolder) and has no typos in `OPENAI_API_KEY`.
 - **HTTP 401 / 403 / 404 errors:** Ensure `OPENAI_API_KEY`, `OPENAI_BASE_URL`, and `LLM_MODEL` match the same provider. Because defaults target AvalAI (`https://api.avalai.ir/v1`, `deepseek-v4.1-flash`), always set both `OPENAI_BASE_URL` and `LLM_MODEL` when using another provider.
 - **`ModuleNotFoundError: No module named 'dotenv'`:** Run `pip install -r requirements.txt` using the same Python interpreter you invoke for the scripts (`python3 -m pip install -r requirements.txt`).
 - **`NotOpenSSLWarning` on macOS Python 3.9:** `pip install -r requirements.txt` pins `urllib3<2` on Python < 3.10 to suppress this warning. Using Python 3.10+ also resolves it.

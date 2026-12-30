@@ -1,11 +1,29 @@
-"""Module 3 Demo 2: AST-aware Python code chunking (never split mid-function)."""
+"""Module 3 Demo 2: AST-Aware Python Code Chunking.
+
+Why this matters:
+- Naive line/character chunking slices functions in half—separating signatures, branching logic,
+  and return statements so neither retrieval nor code-generation models understand the code.
+
+The catch:
+- Syntax-aware chunking (`ast`) preserves complete functions/classes with zero guessing. Just note
+  a production caveat: `ast.walk(tree)` visits nested methods/classes too, so real code indexers
+  either iterate top-level nodes or deduplicate and attach class names + key imports.
+
+Wrong vs. Right:
+- Wrong: splitting Python files every 40 lines with no file path or symbol ID.
+- Right: parsing complete AST definitions tagged with `file_path:symbol_name` provenance.
+
+What this demo does & what to look for:
+- Extracts both functions cleanly with `# File: billing/pricing.py` headers and asks the live LLM
+  to read the VIP discount straight from the `charge_customer` chunk.
+"""
 from __future__ import annotations
 
 import ast, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import LLMResponse, call_llm, estimate_messages_tokens, print_banner
+from llm_client import call_llm, print_banner
 
 SAMPLE_CODE = '''
 def calculate_tax(amount: float, rate: float = 0.08) -> float:
@@ -33,7 +51,7 @@ def main() -> None:
         print(f"--- {ch['id']} ---\n{ch['text']}")
     resp = call_llm(
         [{"role": "user", "content": f"{chunks[1]['text']}\n\nWhat discount do VIP customers get?"}],
-        max_tokens=40, mock_fn=lambda m, _t: LLMResponse("VIP customers get a 15% discount.", estimate_messages_tokens(m), 0, 8, 12.0),
+        max_tokens=40,
     )
     print(f"LLM Answer: {resp.text}")
 

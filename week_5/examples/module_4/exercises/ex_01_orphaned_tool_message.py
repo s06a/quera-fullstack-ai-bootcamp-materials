@@ -1,4 +1,24 @@
-"""Exercise 4.1: Never let trim_to_budget() start the recent slice with role='tool'."""
+"""Exercise 4.1: Prevent Orphaned `tool` Messages When Trimming History.
+
+Why this matters:
+- LLM APIs enforce strict tool-call pairing: a `role="tool"` message without its preceding
+  assistant `tool_calls` message causes hard HTTP 400 crashes in production chat/agent loops.
+
+The catch:
+- Look closely at `history[-2:]` when `max_recent=2`: it keeps `tool("status=paid")` and the final
+  assistant message while slicing off the assistant `tool_calls` message right before it! Use a
+  `while` loop (not just `if`) because a single assistant turn can trigger multiple consecutive
+  `tool` messages.
+
+Wrong (current bug) vs. Right (expected fix):
+- Wrong: returning `[*pinned, *recent]` immediately after slicing `messages[-max_recent:]`.
+- Right: dropping leading `role == "tool"` messages (`while recent and recent[0].get("role") == "tool":`)
+  before combining with `pinned`.
+
+What you should understand & how to verify:
+- Sliding-window trimming must respect atomic message pairs, not just raw message counts.
+- Run this script: the assertion checks that the first non-pinned message is not `role == "tool"`.
+"""
 from __future__ import annotations
 
 

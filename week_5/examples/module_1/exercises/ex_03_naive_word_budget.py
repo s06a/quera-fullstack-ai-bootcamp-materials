@@ -1,4 +1,24 @@
-"""Exercise 1.3: Use count_tokens_approx() + reserve max_output_tokens instead of len(text.split())."""
+"""Exercise 1.3: Replace Naive Word-Count Budgeting with Token Budgeting.
+
+Why this matters:
+- Context windows are enforced in tokens (input + output combined), so word-count checks cause
+  sudden production HTTP 400 overflow errors and truncated assistant responses.
+
+The catch:
+- Two bugs hide in `len(text.split()) <= window_limit`:
+  1. Dense JSON (no spaces!) looks like "1 word" even though it spans hundreds of tokens, and
+     Persian text tokenizes far less densely than English prose.
+  2. Even if input fits alone, the model needs reserved headroom for `max_output_tokens`.
+
+Wrong (current bug) vs. Right (expected fix):
+- Wrong: comparing whitespace word count directly against `window_limit`.
+- Right: checking `count_tokens_approx(text) + max_output_tokens <= window_limit`.
+
+What you should understand & how to verify:
+- Always budget using a tokenizer (never word counts) and always reserve output headroom.
+- Run this script: assertions verify oversized dense JSON and Persian strings return `False`
+  while `"short hello world"` still returns `True`.
+"""
 from __future__ import annotations
 
 import sys

@@ -1,11 +1,32 @@
-"""Module 3 Demo 5: Edge-biased evidence packing + verbatim citation verification."""
+"""Module 3 Demo 5: Edge-Biased Evidence Packing & Deterministic Citation Checks.
+
+Why this matters:
+- Users trust answers backed by short IDs (`C1`, `C2`), yet LLMs frequently attach real IDs to
+  paraphrased, altered, or fabricated quotes.
+
+The catch:
+- Two subtle traps:
+  1. Checking that an ID exists and a quote is verbatim catches fabricated IDs and misquotes for
+     free, though a model can still draw a wrong conclusion *from* a real quote—pair with evals.
+  2. Edge packing (`[C1, C3, C4, C2]`) helps fight *lost in the middle* on independent snippets,
+     but do NOT reorder chronological logs or conversations where time order carries meaning.
+
+Wrong vs. Right:
+- Wrong: trusting `[C1]` strings blindly or packing top-ranked chunks in arbitrary middle slots.
+- Right: short stable `<evidence id="...">` tags, edge-biased packing for independent facts, and
+  deterministic `verify_citations()` post-checks.
+
+What this demo does & what to look for:
+- Prints the reordered pack, requests JSON with verbatim quotes, and reports `Issues=NONE` only
+  when every cited ID and quote substring exists verbatim in `RANKED`.
+"""
 from __future__ import annotations
 
 import json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import LLMResponse, call_llm, estimate_messages_tokens, print_banner, strip_json_fences
+from llm_client import call_llm, print_banner, strip_json_fences
 
 RANKED = [
     ("C1", "Annual plans may be refunded within 14 days of purchase."),
@@ -32,10 +53,9 @@ def main() -> None:
     print("Packed order:", [k for k, _ in packed])
     block = "\n".join(f'<evidence id="{k}">{v}</evidence>' for k, v in packed)
     resp = call_llm(
-        [{"role": "system", "content": 'Return JSON: {"answer":"...","citations":[{"id":"C1","quote":"exact substring"}]}'},
+        [{"role": "system", "content": 'Return raw JSON only (no Markdown fences): {"answer":"...","citations":[{"id":"C1","quote":"exact verbatim substring"}]}'},
          {"role": "user", "content": f"{block}\n\nWhat is the annual refund window?"}],
-        max_tokens=90,
-        mock_fn=lambda m, _t: LLMResponse(json.dumps({"answer": "14 days [C1].", "citations": [{"id": "C1", "quote": "refunded within 14 days of purchase"}]}), estimate_messages_tokens(m), 0, 20, 13.0),
+        max_tokens=150,
     )
     data = json.loads(strip_json_fences(resp.text))
     print(f"Answer={data['answer']} | Issues={verify_citations(data, dict(RANKED)) or 'NONE'}")

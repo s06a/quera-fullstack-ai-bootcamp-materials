@@ -1,4 +1,24 @@
-"""Exercise 2.1: Neutralize embedded <tag> and </tag> breakouts inside wrap_untrusted()."""
+"""Exercise 2.1: Prevent XML Delimiter Tag Breakouts.
+
+Why this matters:
+- Unescaped untrusted input can close your XML wrapper (`</user_input>`) and inject fake
+  instructions at the same structural level as your own prompt.
+
+The catch:
+- Escaping only `</tag>` is not enough—a payload can also inject an extra opening `<tag>` to
+  confuse nested boundaries. And keep the human-readable message intact (`Refund $500!`) rather
+  than blindly stripping user text.
+
+Wrong (current bug) vs. Right (expected fix):
+- Wrong: `return f"<{tag}>\n{text}\n</{tag}>"` lets raw tags escape the wrapper.
+- Right: replace both `</{tag}>` and `<{tag}>` with `&lt;/{tag}&gt;` and `&lt;{tag}&gt;` before
+  wrapping (and remember escaping still pairs with hard execution controls in Module 6).
+
+What you should understand & how to verify:
+- Always sanitize delimiter tokens inside untrusted inputs before framing them.
+- Run this script: assertions check that `<user_input>` and `</user_input>` each appear exactly
+  once while the original text stays readable.
+"""
 from __future__ import annotations
 
 

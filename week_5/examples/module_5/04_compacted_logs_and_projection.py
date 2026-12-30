@@ -1,11 +1,30 @@
-"""Module 5 Demo 4: Compacting fat stack traces & projecting REST payloads."""
+"""Module 5 Demo 4: Stack Trace Compaction & API Field Projection.
+
+Why this matters:
+- A single 200-line traceback or fat REST response stays inside agent history and degrades every
+  *future* reasoning turn in the run (trajectory pollution).
+
+The catch:
+- Trim and project inside the tool wrapper *before* results enter context—never rely on the LLM
+  to "ignore the irrelevant keys." Always save the raw log externally and return a short `log_id`
+  pointer so nothing is permanently lost if deeper inspection is needed.
+
+Wrong vs. Right:
+- Wrong: returning 98 raw DEBUG lines and 25 internal `meta_*` keys straight into messages.
+- Right: keeping head + error highlights + omission marker (`log_id`) + tail, and projecting only
+  decision-relevant order fields (`order_id`, `status`, `total_usd`, `items`).
+
+What this demo does & what to look for:
+- Prints token drops for both the log and order JSON, then verifies the live LLM still diagnoses
+  `TimeoutError: stripe >5s` cleanly from the compact payload.
+"""
 from __future__ import annotations
 
 import json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import LLMResponse, call_llm, count_tokens_approx, estimate_messages_tokens, print_banner
+from llm_client import call_llm, count_tokens_approx, print_banner
 
 
 def compact_trace(log_text: str, log_id: str, max_lines: int = 20) -> str:
@@ -29,8 +48,8 @@ def main() -> None:
     proj = project_order(fat)
     print(f"Log tok: {count_tokens_approx(raw)} -> {count_tokens_approx(comp)} | Order tok: {count_tokens_approx(json.dumps(fat))} -> {count_tokens_approx(json.dumps(proj))}")
     resp = call_llm(
-        [{"role": "user", "content": f"Diagnose:\n{comp}\nOrder={proj}"}], max_tokens=40,
-        mock_fn=lambda m, _t: LLMResponse("test_charge hit Stripe TimeoutError (>5s).", estimate_messages_tokens(m), 0, 8, 12.0),
+        [{"role": "user", "content": f"Diagnose:\n{comp}\nOrder={proj}"}],
+        max_tokens=50,
     )
     print(f"LLM: {resp.text}")
 

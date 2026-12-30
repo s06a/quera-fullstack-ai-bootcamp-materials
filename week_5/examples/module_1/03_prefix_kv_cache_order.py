@@ -1,11 +1,32 @@
-"""Module 1 Demo 3: Prefix locality for KV-cache hits (bad vs. good layout)."""
+"""Module 1 Demo 3: Prefix Locality & KV-Cache Invalidation.
+
+Why this matters:
+- Prefix KV caching is often the highest-ROI optimization in LLM apps, cutting both Time to First
+  Token (TTFT) and input token cost (often 50-90% on cached reads).
+
+The catch:
+- Prefix caching matches STRICTLY from token #1. It does NOT match similar paragraphs later in the
+  prompt—one changed character (timestamp, request ID, user ID) at the top invalidates the entire
+  prefix behind it.
+- Note when running: some providers enforce a minimum prefix size (often 1024+ tokens) before
+  activating caching, so `call2 cached=0` on this short demo does not mean the layout is wrong.
+
+Wrong vs. Right:
+- Wrong (`BAD`): placing `t=... u=...` above `STATIC_POLICY`, dropping shared prefix to ~2 chars.
+- Right (`GOOD`): keeping immutable policy first and moving volatile metadata into the user turn.
+
+What this demo does & what to look for:
+- Compares exact shared prefix chars/tokens (`shared`) plus live `cached_tokens` and `latency`.
+- Focus on the huge jump in `shared` prefix length from `BAD` to `GOOD`—that is what unlocks KV
+  cache reuse in production.
+"""
 from __future__ import annotations
 
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import LLMResponse, call_llm, count_tokens_approx, estimate_messages_tokens, print_banner, shared_prefix_chars
+from llm_client import call_llm, count_tokens_approx, print_banner, shared_prefix_chars
 
 STATIC_POLICY = "You are a support specialist.\n" + "\n".join(
     f"Rule {i}: Verify account status and cite policy section {i}." for i in range(1, 22)
@@ -29,8 +50,8 @@ def main() -> None:
     for label, m1, m2 in pairs:
         common = shared_prefix_chars(m1[0]["content"] + "\n" + m1[1]["content"], m2[0]["content"] + "\n" + m2[1]["content"])
         ctoks = count_tokens_approx(m1[0]["content"][:common])
-        r1 = call_llm(m1, max_tokens=40, mock_fn=lambda m, _t: LLMResponse("Open Security.", estimate_messages_tokens(m), 0, 4, 25.0))
-        r2 = call_llm(m2, max_tokens=40, mock_fn=lambda m, _t, c=ctoks: LLMResponse("Open Billing.", estimate_messages_tokens(m), c, 4, 15.0))
+        call_llm(m1, max_tokens=40)
+        r2 = call_llm(m2, max_tokens=40)
         print(f"{label:<19} | shared={common:<4} chars (~{ctoks:<3} tok) | call2 cached={r2.cached_tokens} latency={r2.latency_ms:.0f}ms")
 
 

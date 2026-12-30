@@ -1,4 +1,25 @@
-"""Exercise 1.1: Move volatile metadata out of the system message so static prefix caches hit."""
+"""Exercise 1.1: Fix a Broken KV Prefix Cache Layout.
+
+Why this matters:
+- Putting a single changing value at the top of the system prompt silently drops provider KV-cache
+  hit rates to 0%, multiplying both TTFT latency and input token spend across every request.
+
+The catch:
+- Prefix caching matches strictly from token #1. Even though `STATIC_POLICY` is identical across
+  both calls, starting the string with `req=... time=... user=...` breaks the cache for the
+  entire prompt that follows. Also do not just delete the metadata—it still needs to reach the
+  model in the user turn!
+
+Wrong (current bug) vs. Right (expected fix):
+- Wrong: `system` contains `req={request_id} time={now_iso} user={user_id}` above `STATIC_POLICY`.
+- Right: `system` contains only `STATIC_POLICY`, and the volatile metadata moves into the `user`
+  message alongside `query`.
+
+What you should understand & how to verify:
+- Static/shared content must always precede mutable per-request data.
+- Run this script: assertions verify `shared_prefix_chars()` covers all of `STATIC_POLICY` while
+  keeping `usr_1` and `req_a` in `m1[1]["content"]` until you see `PASS:`.
+"""
 from __future__ import annotations
 
 import sys

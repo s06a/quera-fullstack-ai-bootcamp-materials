@@ -1,11 +1,31 @@
-"""Module 4 Demo 5: Hysteresis compaction trigger + verbatim pinned invariants."""
+"""Module 4 Demo 5: Hysteresis Compaction & Verbatim Pinned Invariants.
+
+Why this matters:
+- Two hidden bugs ruin naive compaction: compacting on every turn destroys KV-cache reuse, and
+  letting an LLM summarize critical rules silently erodes negations, numbers, and filenames.
+
+The catch:
+- Why hysteresis (`trigger=70%`, `target=35%`)? If you compact at 70% down to 68%, the very next
+  turn triggers compaction again and constantly invalidates your prefix cache!
+- Why pin? Prose summarizers love softening `"Do NOT edit auth.py"` or `"p95 < 150ms"` into vague
+  phrases like `"edit carefully and stay fast"`.
+
+Wrong vs. Right:
+- Wrong: summarizing everything every turn into free-form prose.
+- Right: compacting with a wide trigger/target hysteresis gap, using structured sections
+  (`Confirmed Facts`, `Open Issues`), and storing invariants verbatim outside the summary.
+
+What this demo does & what to look for:
+- Triggers compaction at `760/1000`, prints the untouched `pinned` list alongside a structured
+  live LLM summary so you see both layers working together.
+"""
 from __future__ import annotations
 
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import LLMResponse, call_llm, estimate_messages_tokens, print_banner
+from llm_client import call_llm, print_banner
 
 
 def main() -> None:
@@ -16,7 +36,7 @@ def main() -> None:
     print(f"used={used}/{limit} | trigger={trigger} | target={target} | compact={used >= trigger}")
     resp = call_llm(
         [{"role": "user", "content": "Summarize in 2 bullets (Confirmed Facts, Open Issues): DB pool exhausted; auth.py untouched; retry pending."}],
-        max_tokens=50, mock_fn=lambda m, _t: LLMResponse("Confirmed: DB pool exhausted. Open: tune retries.", estimate_messages_tokens(m), 0, 10, 12.0),
+        max_tokens=60,
     )
     print(f"Pinned : {pinned}\nSummary: {resp.text}")
 

@@ -1,23 +1,43 @@
-"""Module 1 Demo 2: LLMs are stateless—input token billing grows every turn."""
+"""Module 1 Demo 2: Stateless API Calls & Super-Linear Token Billing.
+
+Why this matters:
+- Unbounded conversation replay is the fastest way to blow up token budgets and hit context rot
+  in multi-turn chat and agent apps.
+
+The catch:
+- Many developers assume follow-up turns only bill for the new user sentence. They do not: LLM
+  APIs are stateless function calls. "Chat memory" is just your app re-sending the entire history
+  on every request, so cumulative input tokens grow faster than linearly (quadratically over long
+  sessions) unless truncated, compacted, or cached.
+
+Wrong vs. Right:
+- Wrong: treating the API as stateful and appending messages to `history` forever.
+- Right: tracking both per-turn input (`turn_in`) and cumulative input (`cumulative_in`), then
+  budgeting/compacting history (see Module 4).
+
+What this demo does & what to look for:
+- Runs 3 short follow-up turns, re-sending all prior messages each time.
+- Watch `turn_in` increase on every turn and `cumulative_in` climb rapidly even for 1-sentence
+  questions and replies.
+"""
 from __future__ import annotations
 
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import LLMResponse, call_llm, estimate_messages_tokens, print_banner
+from llm_client import call_llm, print_banner
 
 TURNS = ["What is a Python dataclass?", "Give one benefit over a dict.", "Show a 1-line example."]
-MOCKS = ["Auto-generates __init__ and __repr__.", "Typed attribute access beats string keys.", "@dataclass class User: name: str"]
 
 
 def main() -> None:
     print_banner("Stateless Function Call & Cumulative Tokens")
     history = [{"role": "system", "content": "You are a concise Python tutor (1 sentence max)."}]
     total_in = 0
-    for user_msg, mock_reply in zip(TURNS, MOCKS):
+    for user_msg in TURNS:
         history.append({"role": "user", "content": user_msg})
-        resp = call_llm(history, max_tokens=60, mock_fn=lambda m, _t, r=mock_reply: LLMResponse(r, estimate_messages_tokens(m), 0, 10, 15.0))
+        resp = call_llm(history, max_tokens=60)
         history.append({"role": "assistant", "content": resp.text})
         total_in += resp.prompt_tokens
         print(f"msgs={len(history)-1} | turn_in={resp.prompt_tokens} | cumulative_in={total_in} | reply={resp.text}")

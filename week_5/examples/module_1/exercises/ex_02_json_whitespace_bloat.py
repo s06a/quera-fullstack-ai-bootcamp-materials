@@ -1,4 +1,24 @@
-"""Exercise 1.2: Compact JSON, alias UUIDs, and strip signed URL query strings (<180 est tokens)."""
+"""Exercise 1.2: Eliminate JSON Whitespace, UUID & Signed-URL Token Bloat.
+
+Why this matters:
+- Raw API responses passed straight into context routinely waste 40-70% of input tokens on
+  indentation, random UUIDs, and cryptographic URL signatures the model cannot use.
+
+The catch:
+- Compacting JSON alone (`separators=(",", ":")`) is NOT enough here—you also have to strip
+  useless high-token noise (signed query strings) and alias long UUIDs (`O1`, `O2`, ...) without
+  dropping the meaningful fields the model actually needs (`inv_0.pdf`, `Pro`, `paid`).
+
+Wrong (current bug) vs. Right (expected fix):
+- Wrong: returning `json.dumps(orders, indent=4)` with full UUIDs and `?X-Amz-Signature=...`.
+- Right: replacing UUIDs with short local aliases, stripping `?query` parameters from URLs, and
+  encoding compactly (compact JSON or a Markdown table) under 180 estimated tokens.
+
+What you should understand & how to verify:
+- Preprocess and project tool/DB payloads before injecting them into the window.
+- Run this script: assertions verify signatures and UUID prefixes are removed, key order facts
+  remain, and `count_tokens_approx(packed) < 180`.
+"""
 from __future__ import annotations
 
 import json, sys

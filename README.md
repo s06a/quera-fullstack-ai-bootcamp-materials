@@ -2,7 +2,7 @@
 
 Slides, runnable Python demos, and hands-on debugging exercises for **Applied Context Engineering (Modules 1–6)**.
 
-All demos work with any **OpenAI-compatible Chat Completions API** (OpenAI, AvalAI, OpenRouter, Ollama, vLLM, etc.) and also support a deterministic `--mock` fallback when no API key is configured.
+All LLM demos call any **OpenAI-compatible Chat Completions API** (OpenAI, AvalAI, OpenRouter, Ollama, vLLM, etc.) live—an `OPENAI_API_KEY` is required.
 
 ## Course Contents
 
@@ -38,7 +38,7 @@ All demos work with any **OpenAI-compatible Chat Completions API** (OpenAI, Aval
 ### 1. Prerequisites
 
 - **Python 3.10+** recommended (Python 3.9 also works; `requirements.txt` pins `urllib3<2` on Python < 3.10 to silence the LibreSSL warning on macOS).
-- An API key for any OpenAI-compatible endpoint (optional—you can run demos in `--mock` mode without one).
+- An API key for any OpenAI-compatible endpoint (required for all LLM demos).
 
 ### 2. Create a Virtual Environment & Install Dependencies
 
@@ -84,14 +84,13 @@ LLM_MODEL=deepseek-v4.1-flash
 python3 -c "
 import sys
 sys.path.insert(0, 'week_5/examples')
-from llm_client import call_llm, is_live_mode
-print('is_live_mode:', is_live_mode())
+from llm_client import call_llm
 r = call_llm([{'role': 'user', 'content': 'Reply with exactly: OK'}], max_tokens=10)
 print(r)
 "
 ```
 
-Expected output shows `is_live_mode: True` and `used_mock=False`.
+Expected output prints an `LLMResponse` with `text='OK'` and your active `model`.
 
 ### 5. Run Demos & Exercises
 
@@ -101,11 +100,7 @@ Expected output shows `is_live_mode: True` and `used_mock=False`.
 python3 week_5/examples/module_1/01_prompt_vs_context.py
 ```
 
-Look for `[LIVE LLM]` in the banner. To force offline mock mode, add `--mock`:
-
-```bash
-python3 week_5/examples/module_1/03_prefix_kv_cache_order.py --mock
-```
+Each demo and exercise starts with a detailed docstring explaining what it does and what to look for. The banner displays your active model name (e.g., `[deepseek-v4.1-flash]`).
 
 **Run a student exercise:**
 
@@ -121,9 +116,8 @@ The slide decks in `week_5/slides/` use [Marp](https://marp.app/) Markdown forma
 
 ## Troubleshooting
 
-- **Banner says `[MOCK FALLBACK (set OPENAI_API_KEY for live)]`:**
-  - Confirm `.env` exists in the repo root (or `week_5/examples/`) and has a non-empty `OPENAI_API_KEY=...` with no extra quotes or spaces.
-  - Make sure you are not passing `--mock`.
+- **`RuntimeError: OPENAI_API_KEY is not set`:**
+  - Confirm `.env` exists in the repo root (or `week_5/examples/`) and has a non-empty `OPENAI_API_KEY=...` with no extra quotes or spaces, or export it in your shell.
 - **`RuntimeError: LLM API HTTP 401/403/404`:**
   - Verify `OPENAI_API_KEY`, `OPENAI_BASE_URL`, and `LLM_MODEL` all belong to the same provider and that your account has access to the configured model.
 - **`ModuleNotFoundError: No module named 'dotenv'`:**

@@ -1,4 +1,22 @@
-"""Exercise 4.4: Preserve pinned invariants verbatim inside state['pinned']."""
+"""Exercise 4.4: Preserve Pinned Invariants Verbatim Across Compaction.
+
+Why this matters:
+- Over long sessions, lossy summarization quietly erodes exact constraints—turning `"Do NOT edit
+  auth.py"` into `"edit carefully"` or dropping hard latency targets and ticket IDs.
+
+The catch:
+- Store a *copy* (`list(pinned_invariants)`) inside `state["pinned"]` rather than sharing the
+  caller's mutable list or rewriting rules through an LLM summarizer.
+
+Wrong (current bug) vs. Right (expected fix):
+- Wrong: returning `"pinned": []` and hoping vague prose captures constraints.
+- Right: storing `list(pinned_invariants)` verbatim in `state["pinned"]` alongside the summary.
+
+What you should understand & how to verify:
+- Critical rules, negations, IDs, and numeric limits belong in read-only pinned registers—never
+  inside free-form summaries.
+- Run this script: the assertion checks that every exact invariant survives unchanged.
+"""
 from __future__ import annotations
 
 

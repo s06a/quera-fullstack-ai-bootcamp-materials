@@ -1,4 +1,23 @@
-"""Exercise 2.2: Rewrite POSITIVE_SYSTEM_PROMPT with positive contracts, length budget, and INSUFFICIENT_EVIDENCE."""
+"""Exercise 2.2: Rewrite Fragile Negative Rules into a Positive Contract.
+
+Why this matters:
+- Bloated "DON'T / NEVER" lists waste attention, prime forbidden tokens, and still leave the
+  model unsure what exact format to emit when information is missing.
+
+The catch:
+- Saying `Do not mention AcmeCorp` literally inserts `AcmeCorp` into the prompt context. Positive
+  contracts replace vague prohibitions with verifiable targets (exact word/sentence limit and an
+  exact missing-evidence token).
+
+Wrong (current bug) vs. Right (expected fix):
+- Wrong: `"Don't be verbose. Never guess. Do not mention AcmeCorp."`
+- Right: positive phrasing with a concrete length budget (`sentences` or `words`), an exact
+  `INSUFFICIENT_EVIDENCE` fallback, zero `AcmeCorp`, and zero `don't` / `do not` / `never`.
+
+What you should understand & how to verify:
+- Specify what good output looks like so both the model and your downstream parser know the contract.
+- Run this script: assertions enforce all four positive-contract rules until you see `PASS:`.
+"""
 from __future__ import annotations
 
 POSITIVE_SYSTEM_PROMPT = "Don't be verbose. Never guess. Do not mention AcmeCorp."

@@ -1,4 +1,23 @@
-"""Exercise 5.1: Return error_class='fix_input', received args, and an actionable 90-day hint."""
+"""Exercise 5.1: Replace an Opaque Tool Error with a Recovery-Teaching Payload.
+
+Why this matters:
+- When a tool returns `{"error": "Bad input"}`, an LLM has no way to distinguish a malformed date
+  from a range limit or server outage—so it guesses blindly and loops.
+
+The catch:
+- Good tool errors are UX written for the model: include what happened (`error_class="fix_input"`),
+  echo the exact `received` arguments so the model spots its mistake, and give a concrete `hint`
+  naming the valid constraint (90-day maximum).
+
+Wrong (current bug) vs. Right (expected fix):
+- Wrong: `return {"error": "Bad input"}`.
+- Right: return a structured dict with `error_class="fix_input"`, `received={"start_date": ...,
+  "end_date": ...}`, and an actionable `hint` referencing the 90-day limit.
+
+What you should understand & how to verify:
+- Every validation error sent to an agent should teach the exact next valid call.
+- Run this script: assertions check `error_class`, `received["start_date"]`, and `"90"` in `hint`.
+"""
 from __future__ import annotations
 
 from datetime import date

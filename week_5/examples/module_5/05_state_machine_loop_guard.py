@@ -1,11 +1,29 @@
-"""Module 5 Demo 5: Step-bounded agent state machine with duplicate-call loop guard."""
+"""Module 5 Demo 5: Step-Bounded Agent Loop Guard.
+
+Why this matters:
+- Without deterministic guards, an agent facing empty search results or flaky validation happily
+  repeats the exact same tool call until it hits billing limits or times out.
+
+The catch:
+- Notice `json.dumps(args, sort_keys=True)`: without sorting keys, `{"a": 1, "b": 2}` and
+  `{"b": 2, "a": 1}` look like different strings and slip straight past a naive duplicate detector.
+
+Wrong vs. Right:
+- Wrong: an unbounded `while not done:` loop relying on the LLM to notice it is stuck.
+- Right: canonicalizing `(tool, sorted_args)` signatures, capping repeats (`max_repeats=2`), and
+  transitioning to a recovery state (`ASK_USER`) with a targeted nudge.
+
+What this demo does & what to look for:
+- Executes `search_users` twice, intercepts the 3rd identical call before execution, and asks the
+  live LLM for the best next action instead of spinning forever.
+"""
 from __future__ import annotations
 
 import json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import LLMResponse, call_llm, estimate_messages_tokens, print_banner
+from llm_client import call_llm, print_banner
 
 
 def is_loop(seen: dict[str, int], tool: str, args: dict, max_repeats: int = 2) -> bool:
@@ -22,8 +40,8 @@ def main() -> None:
         if is_loop(seen, tool, args, max_repeats=2):
             print(f"Step {step}: LOOP DETECTED on {tool}({args}) -> switching to ASK_USER")
             resp = call_llm(
-                [{"role": "user", "content": f"Repeated {tool}({args}) returned []. Next action?"}], max_tokens=30,
-                mock_fn=lambda m, _t: LLMResponse("Ask user for exact email or user_id.", estimate_messages_tokens(m), 0, 8, 12.0),
+                [{"role": "user", "content": f"Repeated {tool}({args}) returned []. Next action?"}],
+                max_tokens=40,
             )
             print(f"  Nudge: {resp.text}")
             break

@@ -1,11 +1,32 @@
-"""Module 6 Demo 1: Deterministic serialization, prefix_hash, and tenant-scoped cache keys."""
+"""Module 6 Demo 1: Deterministic Serialization, `prefix_hash` & Tenant-Scoped Keys.
+
+Why this matters:
+- Silent nondeterminism (unsorted dict keys) kills KV-cache hit rates, while missing tenant/ACL
+  scoping in app-level response caches leaks one customer's data to another.
+
+The catch:
+- Two completely separate caching layers have different safety rules:
+  * Provider KV prefix cache: safe to share globally immutable policies—log `prefix_hash` so
+    alerts fire immediately if a deploy rotates the prefix. (Note: `cached_tokens` may print `0`
+    on this tiny call due to provider minimum cache lengths.)
+  * Application response cache: MUST include `tenant_id`, `acl_group`, and `ver` in the hash key!
+
+Wrong vs. Right:
+- Wrong: unsorted `json.dumps(obj)` prefixes and cache keys based only on `query`.
+- Right: `sort_keys=True` compact JSON for stable prefixes, plus tenant/ACL/version-scoped SHA-256
+  keys for app-level caching.
+
+What this demo does & what to look for:
+- Proves insertion-order dicts produce identical `prefix_hash`, confirms `acme` and `beta` get
+  different cache keys for the same query, and logs `cached_tokens` from a minimal live call.
+"""
 from __future__ import annotations
 
 import hashlib, json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import LLMResponse, call_llm, estimate_messages_tokens, print_banner
+from llm_client import call_llm, print_banner
 
 
 def serialize_stable(obj: dict) -> str:
@@ -24,8 +45,8 @@ def main() -> None:
     k2 = make_app_cache_key("beta", "finance", "v3", "Q4 revenue")
     print(f"Keys isolated: acme={k1} != beta={k2} ({k1 != k2})")
     resp = call_llm(
-        [{"role": "system", "content": "policy_v3"}, {"role": "user", "content": "Hi"}], max_tokens=20,
-        mock_fn=lambda m, _t: LLMResponse("Ready.", estimate_messages_tokens(m), 4, 2, 11.0),
+        [{"role": "system", "content": "policy_v3"}, {"role": "user", "content": "Hi"}],
+        max_tokens=20,
     )
     print(f"cached_tokens={resp.cached_tokens} | text={resp.text}")
 

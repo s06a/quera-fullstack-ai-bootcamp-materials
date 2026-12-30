@@ -1,4 +1,23 @@
-"""Exercise 5.4: Require current_state=='APPROVAL' and human_approved=True for destructive tools."""
+"""Exercise 5.4: Enforce a Deterministic HITL Approval Gate.
+
+Why this matters:
+- Prompting "please ask before refunding" is not a security guarantee. Destructive or irreversible
+  actions need hard code-level transition checks.
+
+The catch:
+- Check BOTH conditions for `DESTRUCTIVE` tools: being in `current_state == "APPROVAL"` does NOT
+  mean a human actually clicked Approve (`human_approved=False` must still return `False`), and
+  read-only tools (`get_order_details`) should remain frictionless without blocking on approval.
+
+Wrong (current bug) vs. Right (expected fix):
+- Wrong: `return True` allows destructive tools in any state with zero approval.
+- Right: if `tool_name in DESTRUCTIVE`, return `current_state == "APPROVAL" and human_approved`;
+  otherwise return `True`.
+
+What you should understand & how to verify:
+- Enforce high-impact approvals in deterministic state-machine code, never prompt wording.
+- Run this script: assertions test unapproved, pending-approval, approved, and read-only calls.
+"""
 from __future__ import annotations
 
 DESTRUCTIVE = {"issue_refund", "delete_user", "trigger_rollback"}

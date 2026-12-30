@@ -1,4 +1,24 @@
-"""Exercise 6.1: Include tenant_id and acl_group in cache key and sort meta dict keys."""
+"""Exercise 6.1: Fix Tenant/ACL Cache Leakage & Nondeterministic Key Order.
+
+Why this matters:
+- Missing `tenant_id` or `acl_group` in an application cache key serves Tenant A's private answer
+  to Tenant B (or an admin answer to a viewer), while unsorted dict JSON causes needless cache misses.
+
+The catch:
+- Three separate invariants must hold at once:
+  1. Same query across different tenants -> DIFFERENT keys.
+  2. Same tenant across different ACL groups (`admin` vs. `viewer`) -> DIFFERENT keys.
+  3. Same tenant/ACL/query with `{"b": 2, "a": 1}` vs. `{"a": 1, "b": 2}` -> IDENTICAL keys.
+
+Wrong (current bug) vs. Right (expected fix):
+- Wrong: hashing only `query.strip().lower()` and unsorted `json.dumps(meta)`.
+- Right: hashing `tenant_id`, `acl_group`, `query.strip().lower()`, and
+  `json.dumps(meta, sort_keys=True, separators=(",", ":"))`.
+
+What you should understand & how to verify:
+- Caching must optimize performance without ever crossing tenant or permission boundaries.
+- Run this script: assertions verify tenant isolation, ACL isolation, and key-order determinism.
+"""
 from __future__ import annotations
 
 import hashlib, json

@@ -1,4 +1,22 @@
-"""Exercise 6.2: Block sensitive tools when tainted spans exist without user_approved=True."""
+"""Exercise 6.2: Enforce Taint-Gated Approval Before Sensitive Tool Calls.
+
+Why this matters:
+- When untrusted external text (PDFs, emails, scraped pages) enters context, an indirect prompt
+  injection can trick the model into invoking sensitive tools without the user ever asking.
+
+The catch:
+- Do not block clean trusted requests unnecessarily (`clean` + `user_approved=False` should pass),
+  and do not block tainted workflows permanently (`tainted` + `user_approved=True` should pass).
+  The gate fires specifically when *any* active span is tainted AND human approval is absent.
+
+Wrong (current bug) vs. Right (expected fix):
+- Wrong: `return True` ignores `s.tainted` completely.
+- Right: return `False` when `any(s.tainted for s in spans) and not user_approved`; otherwise `True`.
+
+What you should understand & how to verify:
+- Track data trust alongside text and enforce approval gates in deterministic code.
+- Run this script: assertions check clean unapproved, tainted unapproved, and tainted approved.
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass

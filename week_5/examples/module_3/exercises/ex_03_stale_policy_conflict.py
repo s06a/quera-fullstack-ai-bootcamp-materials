@@ -1,4 +1,22 @@
-"""Exercise 3.3: Drop deprecated chunks and keep highest (authority, effective_date) per policy_family."""
+"""Exercise 3.3: Deduplicate & Resolve Conflicting/Deprecated Policies.
+
+Why this matters:
+- Passing outdated or deprecated rules alongside current rules causes silent policy violations
+  and makes customers receive contradictory answers depending on chunk order.
+
+The catch:
+- Watch `c1` carefully: it has the HIGHEST `authority=3`, so sorting by `(authority, effective_date)`
+  alone without checking `status != "deprecated"` first would wrongly pick deprecated `c1`!
+
+Wrong (current bug) vs. Right (expected fix):
+- Wrong: returning `chunks` unfiltered (keeping deprecated `c1` and stale `c2`).
+- Right: skipping `ch.get("status") == "deprecated"` first, then retaining only the single chunk
+  per `policy_family` with the highest `(authority, effective_date)`.
+
+What you should understand & how to verify:
+- Resolve status and version conflicts deterministically in Python before calling the LLM.
+- Run this script: the assertion verifies exactly 2 active winners remain: `refund -> c3`, `sla -> c4`.
+"""
 from __future__ import annotations
 
 CHUNKS = [

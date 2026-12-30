@@ -1,4 +1,24 @@
-"""Module 4 Demo 6: Context checkpointing, speculative forking, and rollback."""
+"""Module 4 Demo 6: Context Checkpointing, Forking & Rollback ('Git for Context').
+
+Why this matters:
+- Linear chat threads let dead-end debugging experiments pollute working context with thousands of
+  tokens of failed logs and wrong hypotheses that bias later turns.
+
+The catch:
+- A naive fork that shares mutable Python list/dict references (`self.messages`, `self.pinned`)
+  silently corrupts the parent checkpoint the moment a trial branch appends a message or rule.
+  Always isolate forks with `deepcopy` (or immutable snapshots).
+
+Wrong vs. Right:
+- Wrong: running risky trial attempts directly inside the main conversation history, or using
+  shallow copies on `fork()`.
+- Right: deep-copying checkpoints into isolated branches, discarding failures (`branch_a`), and
+  merging only the concise winning conclusion (`branch_b`) back onto `base`.
+
+What this demo does & what to look for:
+- Forks `base` into `branch_a` (giant failed log, discarded) and `branch_b` (succeeded), then asks
+  the live LLM to summarize the clean 2-message `base` history.
+"""
 from __future__ import annotations
 
 import sys
@@ -7,7 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import LLMResponse, call_llm, estimate_messages_tokens, print_banner
+from llm_client import call_llm, print_banner
 
 
 @dataclass
@@ -29,8 +49,8 @@ def main() -> None:
     b.messages.append({"role": "assistant", "content": "PASSED: consistent lock order."})
     base.messages.append({"role": "assistant", "content": "Merged branch_b: consistent lock order."})
     resp = call_llm(
-        [{"role": "user", "content": f"History={base.messages}\nSummarize resolution."}], max_tokens=30,
-        mock_fn=lambda m, _t: LLMResponse("Fixed with consistent lock ordering; dead branch discarded.", estimate_messages_tokens(m), 0, 10, 12.0),
+        [{"role": "user", "content": f"History={base.messages}\nSummarize resolution."}],
+        max_tokens=40,
     )
     print(f"Main msgs={len(base.messages)} | branch_a discarded | LLM={resp.text}")
 

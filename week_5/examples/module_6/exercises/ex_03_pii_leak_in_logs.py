@@ -1,4 +1,24 @@
-"""Exercise 6.3: Replace raw emails with [EMAIL_N] tokens and store originals in vault."""
+"""Exercise 6.3: Pseudonymize Email PII with Reversible Vault Tokens.
+
+Why this matters:
+- Leaving raw emails unredacted leaks sensitive personal data into external LLM API calls, trace
+  logs, and error alerts—even when the rest of your pipeline is locked down.
+
+The catch:
+- Simply deleting emails destroys entity identity ("contact `[EMAIL]` or `[EMAIL]`" loses which
+  address is which!). Assigning unique sequential placeholders (`[EMAIL_1]`, `[EMAIL_2]`) inside
+  `vault` keeps prompts safe AND preserves reversibility for authorized UI display.
+
+Wrong (current bug) vs. Right (expected fix):
+- Wrong: returning `text` unchanged with raw email addresses exposed.
+- Right: using `EMAIL_RE.sub(...)` to substitute `[EMAIL_1]`, `[EMAIL_2]`, ... while recording
+  `vault[token] = original_email`.
+
+What you should understand & how to verify:
+- Redact PII before ingress/logging, keeping the vault strictly inside your trusted app boundary.
+- Run this script: assertions confirm raw emails disappear, numbered tokens appear, and `vault`
+  captures both original emails.
+"""
 from __future__ import annotations
 
 import re

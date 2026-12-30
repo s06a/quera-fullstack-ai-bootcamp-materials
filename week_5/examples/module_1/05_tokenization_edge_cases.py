@@ -1,4 +1,25 @@
-"""Module 1 Demo 5: Tokenization edge cases across JSON, UUIDs, URLs, and Persian."""
+"""Module 1 Demo 5: Tokenization Edge Cases (JSON, UUIDs, URLs, Persian).
+
+Why this matters:
+- Models do not see words or characters—they see subword token IDs. Naive budgeting causes sudden
+  context-overflow 400 errors and quietly wastes 20-70% of your token budget on formatting junk.
+
+The catch:
+- `len(text.split())` and character counts lie badly on non-prose data:
+  * Pretty-printed JSON indentation burns tokens on spaces and newlines.
+  * Raw UUIDs and signed URL query strings (`?X-Amz-Signature=...`) shatter into dozens of tokens.
+  * Non-Latin scripts like Persian often use 2x-4x more tokens than the same meaning in English.
+- Note: `count_tokens_approx()` uses `tiktoken` (`cl100k_base`) if installed, or a heuristic
+  fallback otherwise—always measure budgets with your target model's actual tokenizer.
+
+Wrong vs. Right:
+- Wrong: sending `json.dumps(..., indent=4)`, raw UUIDs, full signed URLs, or budgeting by words.
+- Right: using compact JSON or Markdown tables, short aliases (`R1`, `R2`), and stripped URLs.
+
+What this demo does & what to look for:
+- Prints `chars`, `words`, and `est_tokens` side by side for the exact same data in different
+  encodings—notice how `words` completely fails to predict token cost.
+"""
 from __future__ import annotations
 
 import json, sys

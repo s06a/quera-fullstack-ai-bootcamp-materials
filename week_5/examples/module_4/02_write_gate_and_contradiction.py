@@ -1,11 +1,30 @@
-"""Module 4 Demo 2: Temporal soft-archiving on contradicted memory facts."""
+"""Module 4 Demo 2: Temporal Fact Versioning & Contradiction Handling.
+
+Why this matters:
+- Keeping both `NYC` and `Seattle` active confuses the model into citing stale facts, while
+  overwriting `NYC` destroys auditability and breaks historical questions ("Where did I live before?").
+
+The catch:
+- Notice `upsert_fact()` does NOT create history entries when the value is unchanged—only when a
+  contradiction occurs (`prev["value"] != value`). It marks the prior record `status="superseded"`
+  with `valid_to` so current truth and past timeline never collide.
+
+Wrong vs. Right:
+- Wrong: blindly overwriting `store[key]`, or appending contradictory active records side by side.
+- Right: soft-archiving the old record into `_history` with `status="superseded"` and `valid_to`
+  before activating the new record.
+
+What this demo does & what to look for:
+- Updates `user.city` from `NYC` to `Seattle`, prints `Active` vs. `History`, and asks the live LLM
+  for both cities—watch how cleanly temporal metadata removes ambiguity.
+"""
 from __future__ import annotations
 
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import LLMResponse, call_llm, estimate_messages_tokens, print_banner
+from llm_client import call_llm, print_banner
 
 
 def upsert_fact(store: dict, key: str, value: str, now_iso: str, src_id: str) -> None:
@@ -22,8 +41,8 @@ def main() -> None:
     upsert_fact(store, "user.city", "Seattle", "2026-12-20", "msg_42")
     print(f"Active : {store['user.city']}\nHistory: {store['_history']}")
     resp = call_llm(
-        [{"role": "user", "content": f"Memory={store}\nCurrent and previous city?"}], max_tokens=40,
-        mock_fn=lambda m, _t: LLMResponse("Now Seattle; previously NYC.", estimate_messages_tokens(m), 0, 6, 12.0),
+        [{"role": "user", "content": f"Memory={store}\nCurrent and previous city?"}],
+        max_tokens=40,
     )
     print(f"LLM    : {resp.text}")
 

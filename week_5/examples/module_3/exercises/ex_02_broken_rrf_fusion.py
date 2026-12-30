@@ -1,4 +1,23 @@
-"""Exercise 3.2: Replace raw BM25+cosine addition with Reciprocal Rank Fusion (1 / (k + rank))."""
+"""Exercise 3.2: Replace Raw Score Addition with Reciprocal Rank Fusion (RRF).
+
+Why this matters:
+- Naive hybrid search fails quietly when one retriever's numeric range dwarfs the other's,
+  turning "hybrid" search into keyword-only noise.
+
+The catch:
+- Here `doc_noise_kw` has BM25 `18.0` and awful vector similarity `0.10`, yet raw addition gives it
+  `18.10`—beating `doc_both` (`14.91`), which ranks strongly in BOTH retrievers! Adding raw scores
+  from incompatible scales always breaks ranking.
+
+Wrong (current bug) vs. Right (expected fix):
+- Wrong: sorting by `bm25_scores.get(d, 0.0) + vec_scores.get(d, 0.0)`.
+- Right: sorting each dict descending into a 1-indexed rank list, summing `1.0 / (k + rank)` across
+  both lists, and returning IDs sorted by fused RRF score descending.
+
+What you should understand & how to verify:
+- Fuse *ranks* (not raw scores) when combining lexical and dense retrieval.
+- Run this script: the assertion verifies `doc_both` rises to index 0 ahead of `doc_noise_kw`.
+"""
 from __future__ import annotations
 
 

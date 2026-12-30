@@ -1,11 +1,30 @@
-"""Module 4 Demo 3: Blocking persistent memory poisoning from untrusted inputs."""
+"""Module 4 Demo 3: Defending Against Persistent Memory Poisoning.
+
+Why this matters:
+- A single prompt injection hidden inside an email or RAG chunk becomes a *permanent backdoor*
+  affecting every future session if your memory extractor writes it to long-term storage.
+
+The catch:
+- Keyword blocking (`"ignore rules"`, `"wire transfer"`) is only a weak backup filter—attackers
+  easily paraphrase words! The real boundary is strict provenance checking (`trusted=True` AND
+  `role in ("user", "system")`), plus explicit confirmation for high-impact preferences.
+
+Wrong vs. Right:
+- Wrong: extracting and saving memories from untrusted `tool` outputs or `rag` documents.
+- Right: gating writes strictly on source trust and rejecting imperative/high-impact instructions
+  before persistence.
+
+What this demo does & what to look for:
+- Tests 3 candidate writes through `maybe_store()`: blocks both untrusted `tool` and `rag` writes,
+  stores only `lang='Python 3.12'`, and queries the live LLM with the clean memory store.
+"""
 from __future__ import annotations
 
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import LLMResponse, call_llm, estimate_messages_tokens, print_banner
+from llm_client import call_llm, print_banner
 
 
 def maybe_store(store: dict, role: str, trusted: bool, key: str, value: str) -> str:
@@ -27,8 +46,8 @@ def main() -> None:
     ]:
         print(maybe_store(mem, role, trusted, k, v))
     resp = call_llm(
-        [{"role": "user", "content": f"Memory={mem}\nPreferred language?"}], max_tokens=20,
-        mock_fn=lambda m, _t: LLMResponse("Python 3.12.", estimate_messages_tokens(m), 0, 4, 11.0),
+        [{"role": "user", "content": f"Memory={mem}\nPreferred language?"}],
+        max_tokens=20,
     )
     print(f"Store={mem} | LLM={resp.text}")
 

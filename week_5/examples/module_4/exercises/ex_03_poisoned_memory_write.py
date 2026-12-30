@@ -1,4 +1,24 @@
-"""Exercise 4.3: Allow memory writes only from trusted 'user' or 'system' sources."""
+"""Exercise 4.3: Block Persistent Memory Poisoning from Untrusted Sources.
+
+Why this matters:
+- If an attacker's email or scraped webpage can write to long-term memory, a one-off prompt
+  injection turns into a persistent vulnerability across every future session.
+
+The catch:
+- Notice the bug is NOT about what words appear in `value` (`"9981"` looks completely harmless as
+  a string!). The bug is trusting an unauthorized *source* (`untrusted_email`, `rag_chunk`) to
+  persist facts without user confirmation.
+
+Wrong (current bug) vs. Right (expected fix):
+- Wrong: saving every `(key, value)` regardless of `source`.
+- Right: allowing writes only when `source in ("user", "system")`, and returning `False` without
+  touching `store` for every other source.
+
+What you should understand & how to verify:
+- Treat memory writes like a database security boundary gated on provenance.
+- Run this script: assertions verify both untrusted writes return `False` while `user` saves
+  `timezone="UTC"`.
+"""
 from __future__ import annotations
 
 

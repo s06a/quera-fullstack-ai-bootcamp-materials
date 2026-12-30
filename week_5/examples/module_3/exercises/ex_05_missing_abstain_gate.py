@@ -1,4 +1,22 @@
-"""Exercise 3.5: Return 'ABSTAIN' without calling llm_fn when best_score < min_score."""
+"""Exercise 3.5: Add a Retrieval-Score Abstention Gate.
+
+Why this matters:
+- When retrieval finds zero relevant evidence, calling the LLM anyway burns tokens and pressures
+  the model to hallucinate a plausible-sounding answer.
+
+The catch:
+- Abstention should happen *before* the LLM call whenever `best_score < min_score`—do not call
+  `llm_fn()` and discard its output afterward (that still wastes latency and cost). Remember in
+  production to calibrate `min_score` against your actual retriever/reranker eval scores.
+
+Wrong (current bug) vs. Right (expected fix):
+- Wrong: calling `llm_fn()` unconditionally even when `best_score == 0.18`.
+- Right: checking `if best_score < min_score: return "ABSTAIN"` before calling `llm_fn()`.
+
+What you should understand & how to verify:
+- "I don't know / ABSTAIN" is a first-class production feature that protects faithfulness and cost.
+- Run this script: assertions confirm `fake_llm` runs 0 times at `0.18` and 1 time at `0.84`.
+"""
 from __future__ import annotations
 
 from typing import Callable

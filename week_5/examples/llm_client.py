@@ -1,10 +1,19 @@
-"""Minimal zero-dependency OpenAI-compatible LLM client for Week 1 examples."""
+"""Shared OpenAI-compatible live LLM client and token utilities for Week 5 examples.
+
+What this module provides:
+- Auto-loading of `.env` from `week_5/examples/.env` or the repository root.
+- `call_llm()`: sends requests to any OpenAI-compatible `/chat/completions` endpoint
+  (no mock fallback; raises RuntimeError if `OPENAI_API_KEY` is missing).
+- Helper utilities used across Modules 1-6: `count_tokens_approx()`,
+  `estimate_messages_tokens()`, `shared_prefix_chars()`, `estimate_request_cost()`,
+  and `strip_json_fences()`.
+"""
 from __future__ import annotations
 
-import json, os, re, sys, time, urllib.error, urllib.request
+import json, os, re, time, urllib.error, urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from dotenv import load_dotenv
 
@@ -13,7 +22,6 @@ load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 DEFAULT_BASE_URL = "https://api.avalai.ir/v1"
 DEFAULT_MODEL = "deepseek-v4.1-flash"
-OPENAI_API_KEY="aa-hmajzxw5bb1tVFgQHJZtXx6cU96lHgE2PYZG0fVkSGQxdsbO"
 _MD_FENCE = "`" * 3
 
 
@@ -25,12 +33,7 @@ class LLMResponse:
     completion_tokens: int = 0
     latency_ms: float = 0.0
     tool_calls: list[dict[str, Any]] = field(default_factory=list)
-    used_mock: bool = False
     model: str = DEFAULT_MODEL
-
-
-def is_live_mode() -> bool:
-    return "--mock" not in sys.argv and bool(os.getenv("OPENAI_API_KEY"))
 
 
 def count_tokens_approx(text: str) -> int:
@@ -95,21 +98,23 @@ def call_llm(
     response_format: dict[str, Any] | None = None,
     temperature: float = 0.0,
     max_tokens: int = 400,
-    mock_fn: Callable[[list[dict[str, Any]], list[dict[str, Any]] | None], LLMResponse] | None = None,
 ) -> LLMResponse:
-    """Call an OpenAI-compatible /chat/completions endpoint or fall back to mock_fn."""
-    model = os.getenv("LLM_MODEL") or DEFAULT_MODEL
-    if not is_live_mode():
-        if mock_fn is not None:
-            resp = mock_fn(messages, tools)
-            resp.used_mock = True
-            resp.model = f"mock({model})"
-            return resp
-        p_toks = estimate_messages_tokens(messages) + (count_tokens_approx(json.dumps(tools)) if tools else 0)
-        return LLMResponse("[MOCK] Set OPENAI_API_KEY for live mode.", p_toks, 0, 10, 15.0, used_mock=True, model=f"mock({model})")
+    """Call an OpenAI-compatible /chat/completions endpoint. Requires OPENAI_API_KEY."""
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        raise RuntimeError(
+            "OPENAI_API_KEY is not set. Copy .env.example to .env and configure your API key "
+            "(or export OPENAI_API_KEY in your shell)."
+        )
 
+    model = os.getenv("LLM_MODEL") or DEFAULT_MODEL
     base_url = (os.getenv("OPENAI_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
-    payload: dict[str, Any] = {"model": model, "messages": messages, "temperature": temperature, "max_tokens": max_tokens}
+    payload: dict[str, Any] = {
+        "model": model,
+        "messages": messages,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+    }
     if tools:
         payload["tools"] = tools
     if tool_choice is not None:
@@ -120,7 +125,7 @@ def call_llm(
     req = urllib.request.Request(
         url=f"{base_url}/chat/completions",
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Authorization": f"Bearer {os.environ['OPENAI_API_KEY']}", "Content-Type": "application/json"},
+        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
         method="POST",
     )
     t0 = time.perf_counter()
@@ -138,11 +143,10 @@ def call_llm(
         completion_tokens=int(usage.get("completion_tokens", 0)),
         latency_ms=(time.perf_counter() - t0) * 1000.0,
         tool_calls=choice.get("tool_calls") or [],
-        used_mock=False,
         model=body.get("model", model),
     )
 
 
 def print_banner(title: str) -> None:
-    mode = "LIVE LLM" if is_live_mode() else "MOCK FALLBACK (set OPENAI_API_KEY for live)"
-    print(f"\n=== {title} [{mode}] ===")
+    model = os.getenv("LLM_MODEL") or DEFAULT_MODEL
+    print(f"\n=== {title} [{model}] ===")
