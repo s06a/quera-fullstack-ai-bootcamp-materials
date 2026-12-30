@@ -26,7 +26,7 @@ import json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, print_banner, strip_json_fences
+from llm_client import call_llm, format_status, print_banner, print_json, print_kv, print_section, strip_json_fences
 
 CATS, SEVS = {"billing_error", "bug", "feature_request", "other"}, {"low", "medium", "high"}
 
@@ -58,7 +58,10 @@ def main() -> None:
         )
         fixed = call_llm([{"role": "user", "content": fix_prompt}], max_tokens=120)
         parsed, retries = validate(json.loads(strip_json_fences(fixed.text))), 1
-    print(f"Retries={retries} | Valid JSON={json.dumps(parsed)}")
+    print_section("Validation Result")
+    print_kv("Schema", format_status(True, "VALID"))
+    print_kv("Repair retries", retries)
+    print_json("Parsed JSON", parsed)
 
 
 if __name__ == "__main__":

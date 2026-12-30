@@ -26,7 +26,7 @@ import json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import count_tokens_approx, print_banner
+from llm_client import count_tokens_approx, print_banner, print_section, print_table
 
 RECORDS = [
     {"id": "550e8400-e29b-41d4-a716-446655440000", "plan": "Pro", "usd": 49},
@@ -47,8 +47,9 @@ def main() -> None:
         ("English", "The server is down because the DB pool is full."),
         ("Persian", "سرور از دسترس خارج شده است زیرا ظرفیت پایگاه داده پر شده است."),
     ]
-    for name, txt in samples:
-        print(f"{name:<24} | chars={len(txt):<4} | words={len(txt.split()):<2} | est_tokens={count_tokens_approx(txt)}")
+    rows = [[name, len(txt), len(txt.split()), count_tokens_approx(txt)] for name, txt in samples]
+    print_section("Token Count Comparison")
+    print_table(["Format / Sample", "chars", "words", "est_tokens"], rows, ["<", ">", ">", ">"])
 
 
 if __name__ == "__main__":

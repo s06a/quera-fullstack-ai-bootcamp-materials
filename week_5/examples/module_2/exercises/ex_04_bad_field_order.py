@@ -34,7 +34,12 @@ def main() -> None:
     assert keys.index("evidence_quote") < keys.index("decision") and keys.index("reasoning") < keys.index("decision"), f"FAIL: bad order {keys}"
     enums = REFUND_SCHEMA["properties"]["decision"]["enum"]
     assert "unknown" in enums or "other" in enums, f"FAIL: missing escape hatch in {enums}"
-    print(f"PASS: evidence-first schema order={keys}, enum={enums}")
+    print(
+        f"\n  ✓ PASS  Exercise 2.4: Evidence-First Schema\n"
+        f"  {'─' * 52}\n"
+        f"    field_order : {' -> '.join(keys)}\n"
+        f"    enum        : {enums}"
+    )
 
 
 if __name__ == "__main__":

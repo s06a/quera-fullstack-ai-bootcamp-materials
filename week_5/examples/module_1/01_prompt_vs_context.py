@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, print_banner
+from llm_client import call_llm, print_banner, print_block, print_kv, print_section, print_table
 
 
 @dataclass
@@ -59,9 +59,21 @@ def main() -> None:
         ["[DEPRECATED_2024] Annual plans: 30-day refund.", "Release note: dark mode. " * 25, "[2026 Policy] Annual plans: 14-day prorated refund."],
         [{"role": "user", "content": "Hi!"}, {"role": "assistant", "content": "Hello!"}], QUESTION,
     )
+    results = []
     for label, payload in [("CLEAN", clean), ("NOISY", noisy)]:
         resp = call_llm(payload.to_messages())
-        print(f"{label:<5} | in_tokens={resp.prompt_tokens:<4} | answer={resp.text}")
+        results.append((label, resp))
+    print_section("Token Usage")
+    print_table(
+        ["Payload", "in_tokens", "out_tokens", "latency_ms"],
+        [[label, r.prompt_tokens, r.completion_tokens, f"{r.latency_ms:.0f}"] for label, r in results],
+        ["<", ">", ">", ">"],
+    )
+    extra = results[1][1].prompt_tokens - results[0][1].prompt_tokens
+    print_kv("Noise overhead", f"+{extra} input tokens")
+    print_section("Model Replies")
+    for label, r in results:
+        print_block(label, r.text)
 
 
 if __name__ == "__main__":

@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, print_banner
+from llm_client import call_llm, print_banner, print_block, print_section
 
 CONTRACT = "Sec 4: Vendor may raise renewal fees 25% with 15d notice. Sec 7: Liability cap 12m fees. Sec 9: Terminate 60d notice."
 
@@ -42,7 +42,12 @@ def main() -> None:
         [{"role": "system", "content": "Write 1-sentence exec summary."}, {"role": "user", "content": s2.text}],
         max_tokens=50,
     )
-    print(f"Stage 1: {s1.text}\nStage 2: {s2.text}\nStage 3: {s3.text}")
+    print_section("Input Contract")
+    print_block("Contract", CONTRACT)
+    print_section("Pipeline Stages")
+    print_block("Stage 1 — Extract Clauses", s1.text)
+    print_block("Stage 2 — Policy Risk Check", s2.text)
+    print_block("Stage 3 — Executive Summary", s3.text)
 
 
 if __name__ == "__main__":

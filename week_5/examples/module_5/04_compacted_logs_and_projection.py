@@ -24,7 +24,7 @@ import json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, count_tokens_approx, print_banner
+from llm_client import call_llm, count_tokens_approx, print_banner, print_block, print_json, print_section, print_table
 
 
 def compact_trace(log_text: str, log_id: str, max_lines: int = 20) -> str:
@@ -46,12 +46,24 @@ def main() -> None:
     comp = compact_trace(raw, "log_904")
     fat = {"id": "ORD-42", "status": "paid", "total_cents": 4900, "items": [{"sku": "PRO"}], **{f"meta_{i}": f"v_{i}" for i in range(25)}}
     proj = project_order(fat)
-    print(f"Log tok: {count_tokens_approx(raw)} -> {count_tokens_approx(comp)} | Order tok: {count_tokens_approx(json.dumps(fat))} -> {count_tokens_approx(json.dumps(proj))}")
+    print_section("Token Savings")
+    print_table(
+        ["Payload", "Raw tok", "Compact tok"],
+        [
+            ["Pytest log", count_tokens_approx(raw), count_tokens_approx(comp)],
+            ["Order JSON", count_tokens_approx(json.dumps(fat)), count_tokens_approx(json.dumps(proj))],
+        ],
+        ["<", ">", ">"],
+    )
+    print_section("Compacted Inputs Sent to LLM")
+    print_block("Stack Trace", comp)
+    print_json("Projected Order", proj)
     resp = call_llm(
         [{"role": "user", "content": f"Diagnose:\n{comp}\nOrder={proj}"}],
         max_tokens=50,
     )
-    print(f"LLM: {resp.text}")
+    print_section("Diagnosis")
+    print_block("LLM", resp.text)
 
 
 if __name__ == "__main__":

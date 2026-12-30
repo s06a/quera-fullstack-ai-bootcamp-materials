@@ -24,7 +24,7 @@ import re, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, print_banner
+from llm_client import call_llm, print_banner, print_block, print_section
 
 POLICY_DOC = """## Monthly Plans
 Monthly plans may be refunded within 7 days of initial billing.
@@ -54,14 +54,16 @@ def chunk_markdown(doc_title: str, updated: str, text: str) -> list[str]:
 def main() -> None:
     print_banner("Structure Chunking + Breadcrumbs")
     chunks = chunk_markdown("Refund Policy v4", "2026-10-01", POLICY_DOC)
+    print_section("Generated Chunks with Breadcrumbs")
     for i, ch in enumerate(chunks, 1):
-        print(f"Chunk {i}: {ch.replace(chr(10), ' | ')}")
+        print_block(f"Chunk {i}", ch)
     resp = call_llm(
         [{"role": "system", "content": "Answer from the chunk only."},
          {"role": "user", "content": f"{chunks[1]}\n\nAre enterprise annual refunds standard?"}],
         max_tokens=60,
     )
-    print(f"LLM Answer: {resp.text}")
+    print_section("Query on Chunk 2")
+    print_block("LLM Answer", resp.text)
 
 
 if __name__ == "__main__":

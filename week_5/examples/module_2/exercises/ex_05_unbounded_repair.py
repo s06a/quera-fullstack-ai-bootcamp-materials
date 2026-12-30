@@ -50,7 +50,12 @@ def main() -> None:
     except ValueError:
         pass
     assert calls == 1, f"FAIL: expected 1 retry, got {calls}"
-    print("PASS: fenced JSON parsed and broken JSON stopped after 1 retry.")
+    print(
+        f"\n  ✓ PASS  Exercise 2.5: Bounded JSON Repair\n"
+        f"  {'─' * 52}\n"
+        f"    fenced_json : parsed (0 retries)\n"
+        f"    broken_json : raised ValueError after {calls} retry"
+    )
 
 
 if __name__ == "__main__":

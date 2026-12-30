@@ -33,7 +33,13 @@ def main() -> None:
     assert can_execute("issue_refund", "APPROVAL", False) is False
     assert can_execute("issue_refund", "APPROVAL", True) is True
     assert can_execute("get_order_details", "GATHER_EVIDENCE", False) is True
-    print("PASS: HITL transition guard enforced.")
+    print(
+        f"\n  ✓ PASS  Exercise 5.4: HITL Transition Guard\n"
+        f"  {'─' * 52}\n"
+        f"    destructive unapproved : blocked\n"
+        f"    destructive approved   : allowed\n"
+        f"    read-only tool         : allowed"
+    )
 
 
 if __name__ == "__main__":

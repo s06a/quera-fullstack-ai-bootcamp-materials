@@ -37,7 +37,12 @@ def main() -> None:
     assert "alice@acme.com" not in safe and "bob@beta.io" not in safe
     assert "[EMAIL_1]" in safe and "[EMAIL_2]" in safe
     assert set(vault.values()) == {"alice@acme.com", "bob@beta.io"}
-    print(f"PASS: redacted={safe!r}")
+    print(
+        f"\n  ✓ PASS  Exercise 6.3: Reversible PII Redaction\n"
+        f"  {'─' * 52}\n"
+        f"    redacted : {safe}\n"
+        f"    vault    : {len(vault)} entries stored"
+    )
 
 
 if __name__ == "__main__":

@@ -33,7 +33,12 @@ def main() -> None:
         nonlocal calls; calls += 1; return "Guess!"
     assert answer_query(0.18, fake_llm, 0.5) == "ABSTAIN" and calls == 0, "FAIL: should abstain below threshold!"
     assert answer_query(0.84, fake_llm, 0.5) != "ABSTAIN" and calls == 1, "FAIL: should answer above threshold!"
-    print("PASS: abstention gate prevented unnecessary/hallucinated LLM call.")
+    print(
+        f"\n  ✓ PASS  Exercise 3.5: Score-Threshold Abstention Gate\n"
+        f"  {'─' * 52}\n"
+        f"    score=0.18 : ABSTAIN (0 LLM calls)\n"
+        f"    score=0.84 : answered (1 LLM call)"
+    )
 
 
 if __name__ == "__main__":

@@ -29,7 +29,12 @@ def main() -> None:
     inv = ["Do NOT edit auth.py", "Keep p95 latency under 150ms", "Ticket: INC-409"]
     state = compact_state(inv, ["t1", "t2"])
     assert all(i in state["pinned"] for i in inv), f"FAIL: lost invariants: {state['pinned']}"
-    print(f"PASS: preserved {len(inv)} pinned invariants verbatim.")
+    print(
+        f"\n  ✓ PASS  Exercise 4.4: Verbatim Pinned Invariants\n"
+        f"  {'─' * 52}\n"
+        f"    preserved : {len(state['pinned'])}/{len(inv)}\n"
+        + "\n".join(f"      • {item}" for item in state["pinned"])
+    )
 
 
 if __name__ == "__main__":

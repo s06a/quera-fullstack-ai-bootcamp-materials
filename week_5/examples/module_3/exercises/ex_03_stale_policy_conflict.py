@@ -36,7 +36,11 @@ def main() -> None:
     res = resolve_active_policies(CHUNKS)
     by_topic = {c["policy_family"]: c["id"] for c in res}
     assert len(res) == 2 and by_topic == {"refund": "c3", "sla": "c4"}, f"FAIL: got {res}"
-    print(f"PASS: resolved policies = {by_topic}")
+    print(
+        f"\n  ✓ PASS  Exercise 3.3: Policy Conflict Resolution\n"
+        f"  {'─' * 52}\n"
+        f"    active_winners : {by_topic}"
+    )
 
 
 if __name__ == "__main__":

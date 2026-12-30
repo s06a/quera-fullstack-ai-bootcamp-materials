@@ -26,7 +26,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, print_banner
+from llm_client import call_llm, print_banner, print_block, print_section, print_table
 
 TURNS = ["What is a Python dataclass?", "Give one benefit over a dict.", "Show a 1-line example."]
 
@@ -35,12 +35,17 @@ def main() -> None:
     print_banner("Stateless Function Call & Cumulative Tokens")
     history = [{"role": "system", "content": "You are a concise Python tutor (1 sentence max)."}]
     total_in = 0
-    for user_msg in TURNS:
+    rows = []
+    for turn, user_msg in enumerate(TURNS, 1):
         history.append({"role": "user", "content": user_msg})
         resp = call_llm(history, max_tokens=60)
         history.append({"role": "assistant", "content": resp.text})
         total_in += resp.prompt_tokens
-        print(f"msgs={len(history)-1} | turn_in={resp.prompt_tokens} | cumulative_in={total_in} | reply={resp.text}")
+        rows.append([turn, len(history) - 1, resp.prompt_tokens, total_in])
+        print_section(f"Turn {turn}: {user_msg}")
+        print_block("Reply", resp.text)
+    print_section("Cumulative Input Token Growth")
+    print_table(["Turn", "Messages", "turn_in", "cumulative_in"], rows, [">", ">", ">", ">"])
 
 
 if __name__ == "__main__":

@@ -32,7 +32,12 @@ def main() -> None:
     varied = run_agent([("search_users", {"i": i}) for i in range(10)], max_steps=5, max_repeats=2)
     assert len(dup) <= 2, f"FAIL: duplicate ran {len(dup)} times!"
     assert len(varied) <= 5, f"FAIL: exceeded max_steps ({len(varied)} > 5)!"
-    print("PASS: loop detector and step cap enforced.")
+    print(
+        f"\n  ✓ PASS  Exercise 5.3: Loop Detector & Step Cap\n"
+        f"  {'─' * 52}\n"
+        f"    duplicate_8x : stopped at {len(dup)} (max_repeats=2)\n"
+        f"    varied_10x   : stopped at {len(varied)} (max_steps=5)"
+    )
 
 
 if __name__ == "__main__":

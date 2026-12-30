@@ -40,7 +40,12 @@ def main() -> None:
     t.messages.append({"role": "assistant", "content": "FAILED"})
     t.pinned["rules"].append("bad")
     assert len(p.messages) == 1 and p.pinned["rules"] == ["safe"], "FAIL: parent checkpoint polluted!"
-    print("PASS: speculative fork isolated cleanly.")
+    print(
+        f"\n  ✓ PASS  Exercise 4.5: Deep-Copied Checkpoint Fork\n"
+        f"  {'─' * 52}\n"
+        f"    parent_messages : {len(p.messages)} (untouched)\n"
+        f"    parent_rules    : {p.pinned['rules']} (untouched)"
+    )
 
 
 if __name__ == "__main__":

@@ -26,7 +26,7 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, print_banner
+from llm_client import call_llm, print_banner, print_kv, print_section, print_table
 
 BIASED = [("SERVER DOWN!!! ASAP", "URGENT"), ("PAYMENTS FAILING!!!", "URGENT"), ("LOGIN BROKEN!!!", "URGENT"), ("Change avatar?", "NORMAL")]
 BALANCED = [("Checkout returns 500 for EU.", "URGENT"), ("Export CSV?", "NORMAL"), ("Love the UI!!!", "NORMAL"), ("Prod TLS expires in 20m.", "URGENT")]
@@ -35,13 +35,18 @@ QUERY = "Production API unreachable for 10 minutes. Kindly advise."
 
 def main() -> None:
     print_banner("Few-Shot Balance & Spurious Correlations")
+    print_section("Target Query")
+    print_kv("Query", QUERY)
+    rows = []
     for name, shots in [("BIASED", BIASED), ("BALANCED", BALANCED)]:
         txt = "\n".join(f"Input: {x}\nLabel: {y}" for x, y in shots)
         resp = call_llm(
             [{"role": "system", "content": "Classify URGENT or NORMAL only."}, {"role": "user", "content": f"{txt}\n\nInput: {QUERY}\nLabel:"}],
             max_tokens=10,
         )
-        print(f"{name:<8} | counts={dict(Counter(y for _, y in shots))} | output={resp.text}")
+        rows.append([name, dict(Counter(y for _, y in shots)), resp.text.strip()])
+    print_section("Classification Results")
+    print_table(["Few-Shot Set", "Label Counts", "Output"], rows, ["<", "<", "<"])
 
 
 if __name__ == "__main__":

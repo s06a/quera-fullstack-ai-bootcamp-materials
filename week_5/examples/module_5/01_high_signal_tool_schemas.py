@@ -24,7 +24,7 @@ import json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, count_tokens_approx, print_banner
+from llm_client import call_llm, count_tokens_approx, print_banner, print_block, print_json, print_section, print_table
 
 VAGUE_SCHEMA = {
     "type": "function",
@@ -53,13 +53,25 @@ HIGH_SIGNAL_SCHEMA = {
 
 def main() -> None:
     print_banner("High-Signal Tool Schemas")
-    print(f"Vague tokens={count_tokens_approx(json.dumps(VAGUE_SCHEMA))} vs High-signal tokens={count_tokens_approx(json.dumps(HIGH_SIGNAL_SCHEMA))}")
+    print_section("Schema Token Cost")
+    print_table(
+        ["Schema", "est_tokens"],
+        [
+            ["Vague (update_or_get_item_v2)", count_tokens_approx(json.dumps(VAGUE_SCHEMA))],
+            ["High-signal (search_orders)", count_tokens_approx(json.dumps(HIGH_SIGNAL_SCHEMA))],
+        ],
+        ["<", ">"],
+    )
     resp = call_llm(
         [{"role": "user", "content": "Look up recent orders for alex@acme.com (max 5)."}],
         tools=[HIGH_SIGNAL_SCHEMA],
         max_tokens=80,
     )
-    print(f"Tool call: {resp.tool_calls or resp.text}")
+    print_section("Live Tool Selection")
+    if resp.tool_calls:
+        print_json("Tool Calls", resp.tool_calls)
+    else:
+        print_block("Reply", resp.text)
 
 
 if __name__ == "__main__":

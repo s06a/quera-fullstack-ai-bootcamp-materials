@@ -26,7 +26,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, estimate_request_cost, print_banner
+from llm_client import call_llm, estimate_request_cost, print_banner, print_kv, print_section, print_table
 
 
 def main() -> None:
@@ -39,10 +39,27 @@ def main() -> None:
         [{"role": "user", "content": "Explain KV caching in 2 short sentences."}],
         max_tokens=50,
     )
-    print(f"Verbose: out={r_bad.completion_tokens}, latency={r_bad.latency_ms:.0f}ms | Concise: out={r_good.completion_tokens}, latency={r_good.latency_ms:.0f}ms")
+    print_section("Live Decode Comparison")
+    print_table(
+        ["Style", "out_tokens", "latency_ms"],
+        [
+            ["Verbose (max=200)", r_bad.completion_tokens, f"{r_bad.latency_ms:.0f}"],
+            ["Concise (max=50)", r_good.completion_tokens, f"{r_good.latency_ms:.0f}"],
+        ],
+        ["<", ">", ">"],
+    )
     bad = estimate_request_cost(25_000, 0, 600)
     good = estimate_request_cost(3_000, 8_000, 300)
-    print(f"100k req/mo: unoptimized=${bad*100_000:,.2f} vs optimized=${good*100_000:,.2f} ({(1-good/bad)*100:.1f}% saved)")
+    print_section("Projected Cost (100k req/mo, illustrative rates)")
+    print_table(
+        ["Profile", "Per Request", "Monthly (100k)"],
+        [
+            ["Unoptimized", f"${bad:.5f}", f"${bad * 100_000:,.2f}"],
+            ["Optimized", f"${good:.5f}", f"${good * 100_000:,.2f}"],
+        ],
+        ["<", ">", ">"],
+    )
+    print_kv("Monthly savings", f"{(1 - good / bad) * 100:.1f}%")
 
 
 if __name__ == "__main__":

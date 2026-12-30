@@ -34,7 +34,12 @@ def main() -> None:
     h = s.get("_history", [])
     assert s["budget"]["value"] == "$75k" and len(h) == 1
     assert h[0]["value"] == "$50k" and h[0]["status"] == "superseded" and h[0].get("valid_to") == "2026-12-01"
-    print("PASS: temporal soft-archive history preserved.")
+    print(
+        f"\n  ✓ PASS  Exercise 4.2: Temporal Fact Soft-Archiving\n"
+        f"  {'─' * 52}\n"
+        f"    active  : {s['budget']['value']} (from {s['budget']['valid_from']})\n"
+        f"    history : {h[0]['value']} ({h[0]['status']}, valid_to={h[0]['valid_to']})"
+    )
 
 
 if __name__ == "__main__":

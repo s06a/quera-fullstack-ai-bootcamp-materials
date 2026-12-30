@@ -24,7 +24,7 @@ import math, re, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, print_banner
+from llm_client import call_llm, print_banner, print_block, print_section, print_table
 
 CORPUS = {
     "doc_a": "To cancel automatic renewal, open Billing > Subscription and toggle Auto-Renew off.",
@@ -62,12 +62,18 @@ def main() -> None:
     for q in ["How do I stop my card from renewing?", "Fix ERR_TLS_4092 failure"]:
         bm25, dense = keyword_rank(q), semantic_rank(q)
         fused = rrf_fuse([bm25, dense])
-        print(f"Q={q!r}\n  BM25={bm25} | Dense={dense} | RRF={fused}")
+        print_section(f"Query: {q}")
+        print_table(
+            ["Rank", "BM25", "Dense (synonym)", "RRF Fused"],
+            [[i + 1, bm25[i], dense[i], fused[i]] for i in range(len(fused))],
+            [">", "<", "<", "<"],
+        )
     resp = call_llm(
         [{"role": "user", "content": f"Context: {CORPUS['doc_b']}\nHow do I fix ERR_TLS_4092?"}],
         max_tokens=40,
     )
-    print(f"LLM Answer: {resp.text}")
+    print_section("Live Answer from Top Hit (doc_b)")
+    print_block("LLM Answer", resp.text)
 
 
 if __name__ == "__main__":

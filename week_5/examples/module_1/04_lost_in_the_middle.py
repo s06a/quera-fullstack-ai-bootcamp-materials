@@ -26,13 +26,14 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, print_banner
+from llm_client import call_llm, format_status, print_banner, print_section, print_table
 
 NEEDLE = "FACT: Project Falcon's failover port is 9443."
 
 
 def main() -> None:
     print_banner("Positional Bias: Start vs. Middle vs. End")
+    rows = []
     for pos in ("start", "middle", "end"):
         docs = [f"NOTE: cluster east-{i} disk=42% ok." for i in range(80)]
         idx = 0 if pos == "start" else (len(docs) // 2 if pos == "middle" else len(docs))
@@ -42,7 +43,9 @@ def main() -> None:
             {"role": "user", "content": "\n".join(docs) + "\n\nWhat is Project Falcon's failover port?"},
         ]
         resp = call_llm(msgs, max_tokens=20)
-        print(f"pos={pos:<6} | in_tokens={resp.prompt_tokens:<4} | hit={'9443' in resp.text!s:<5} | reply={resp.text}")
+        rows.append([pos, resp.prompt_tokens, format_status("9443" in resp.text, "HIT", "MISS"), resp.text.strip()])
+    print_section("Recall by Position")
+    print_table(["Position", "in_tokens", "Target (9443)", "Reply"], rows, ["<", ">", "<", "<"])
 
 
 if __name__ == "__main__":

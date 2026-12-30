@@ -36,7 +36,13 @@ def main() -> None:
     assert err.get("error_class") == "fix_input", f"FAIL: missing error_class: {err}"
     assert err.get("received", {}).get("start_date") == "2025-01-01", f"FAIL: missing received: {err}"
     assert "90" in str(err.get("hint", "")), f"FAIL: missing 90-day recovery hint: {err}"
-    print(f"PASS: actionable error = {err}")
+    print(
+        f"\n  ✓ PASS  Exercise 5.1: Recovery-Teaching Tool Error\n"
+        f"  {'─' * 52}\n"
+        f"    error_class : {err.get('error_class')}\n"
+        f"    received    : {err.get('received')}\n"
+        f"    hint        : {err.get('hint')}"
+    )
 
 
 if __name__ == "__main__":

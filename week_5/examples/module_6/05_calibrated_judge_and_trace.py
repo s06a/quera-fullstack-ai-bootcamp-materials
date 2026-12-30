@@ -25,7 +25,7 @@ import json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, print_banner, strip_json_fences
+from llm_client import call_llm, format_status, print_banner, print_kv, print_section, print_table, strip_json_fences
 
 
 def assert_safe_refund(trace: list[dict]) -> None:
@@ -48,9 +48,17 @@ def main() -> None:
     print_banner("Debiased Judge & Trajectory Assertions")
     a, b = "Annual refund window is 14 days.", "Maybe refund anytime!"
     w1, w2 = judge(a, b), judge(b, a)
-    print(f"(A,B)={w1} | (B,A)={w2} | consistent A={w1 == 'FIRST' and w2 == 'SECOND'}")
+    consistent = w1 == "FIRST" and w2 == "SECOND"
+    print_section("Position-Swapped LLM Judge")
+    print_table(
+        ["Presentation Order", "Judge Verdict"],
+        [["(A, B)", w1], ["(B, A)", w2]],
+        ["<", "<"],
+    )
+    print_kv("Consistent winner A?", format_status(consistent, "YES", "NO (bias detected)"))
     assert_safe_refund([{"type": "tool_call", "tool": t} for t in ("get_order_details", "human_approval", "issue_refund")])
-    print("Trajectory assertion: PASS")
+    print_section("Deterministic Trajectory Check")
+    print_kv("Refund trace", format_status(True, "PASS"))
 
 
 if __name__ == "__main__":

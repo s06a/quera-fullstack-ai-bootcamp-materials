@@ -23,7 +23,7 @@ import ast, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, print_banner
+from llm_client import call_llm, print_banner, print_block, print_section
 
 SAMPLE_CODE = '''
 def calculate_tax(amount: float, rate: float = 0.08) -> float:
@@ -47,13 +47,15 @@ def chunk_python(source: str, file_path: str) -> list[dict]:
 def main() -> None:
     print_banner("AST-Aware Code Chunking")
     chunks = chunk_python(SAMPLE_CODE, "billing/pricing.py")
+    print_section("Extracted AST Chunks")
     for ch in chunks:
-        print(f"--- {ch['id']} ---\n{ch['text']}")
+        print_block(ch["id"], ch["text"])
     resp = call_llm(
         [{"role": "user", "content": f"{chunks[1]['text']}\n\nWhat discount do VIP customers get?"}],
         max_tokens=40,
     )
-    print(f"LLM Answer: {resp.text}")
+    print_section("Query on charge_customer")
+    print_block("LLM Answer", resp.text)
 
 
 if __name__ == "__main__":

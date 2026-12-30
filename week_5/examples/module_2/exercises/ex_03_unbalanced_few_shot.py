@@ -34,7 +34,12 @@ def main() -> None:
     assert c["URGENT"] == c["NORMAL"] >= 2, f"FAIL: unbalanced labels {dict(c)}"
     assert any(e["label"] == "URGENT" and "!" not in e["input"] for e in FEW_SHOT_EXAMPLES), "FAIL: add calm URGENT."
     assert any(e["label"] == "NORMAL" and "!" in e["input"] for e in FEW_SHOT_EXAMPLES), "FAIL: add excited NORMAL."
-    print(f"PASS: balanced few-shot set {dict(c)}.")
+    print(
+        f"\n  ✓ PASS  Exercise 2.3: Balanced Few-Shot Set\n"
+        f"  {'─' * 52}\n"
+        f"    label_counts : {dict(c)}\n"
+        f"    counter_ex   : calm URGENT + excited NORMAL present"
+    )
 
 
 if __name__ == "__main__":

@@ -49,7 +49,12 @@ def main() -> None:
     assert "550e8400-e29b-41d4" not in packed, "FAIL: replace raw UUIDs with short aliases!"
     assert tokens < 180, f"FAIL: {tokens} est tokens (target < 180)."
     assert "inv_0.pdf" in packed and "Pro" in packed and "paid" in packed
-    print(f"PASS: packed orders in {tokens} approx tokens.")
+    print(
+        f"\n  ✓ PASS  Exercise 1.2: Compact Order Packing\n"
+        f"  {'─' * 52}\n"
+        f"    est_tokens    : {tokens} (target < 180)\n"
+        f"    packed_chars  : {len(packed)}"
+    )
 
 
 if __name__ == "__main__":

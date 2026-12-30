@@ -39,7 +39,12 @@ def main() -> None:
     r1 = execute_with_ledger(ledger, "run_9:step_3:charge", charge)
     r2 = execute_with_ledger(ledger, "run_9:step_3:charge", charge)
     assert charges == 1 and r1 == r2, f"FAIL: charged {charges} times ({r1} vs {r2})!"
-    print("PASS: idempotency ledger prevented double charge.")
+    print(
+        f"\n  ✓ PASS  Exercise 5.5: Idempotency Ledger\n"
+        f"  {'─' * 52}\n"
+        f"    charges  : {charges}\n"
+        f"    replayed : {r1 == r2} ({r1})"
+    )
 
 
 if __name__ == "__main__":

@@ -23,7 +23,7 @@ import json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, print_banner
+from llm_client import call_llm, format_status, print_banner, print_block, print_section, print_table
 
 
 def is_loop(seen: dict[str, int], tool: str, args: dict, max_repeats: int = 2) -> bool:
@@ -36,16 +36,23 @@ def main() -> None:
     print_banner("State Machine & Duplicate-Call Loop Guard")
     seen: dict[str, int] = {}
     calls = [("search_users", {"name": "J. Doe"})] * 3 + [("ask_user", {"q": "Exact email?"})]
+    rows = []
+    nudge = None
     for step, (tool, args) in enumerate(calls, 1):
         if is_loop(seen, tool, args, max_repeats=2):
-            print(f"Step {step}: LOOP DETECTED on {tool}({args}) -> switching to ASK_USER")
+            rows.append([step, f"{tool}({args})", format_status(False, "", "LOOP"), "switch -> ASK_USER"])
             resp = call_llm(
                 [{"role": "user", "content": f"Repeated {tool}({args}) returned []. Next action?"}],
                 max_tokens=40,
             )
-            print(f"  Nudge: {resp.text}")
+            nudge = resp.text
             break
-        print(f"Step {step}: Executed {tool}({args}) -> []")
+        rows.append([step, f"{tool}({args})", format_status(True, "EXEC"), "[]"])
+    print_section("Execution Trace")
+    print_table(["Step", "Tool Call", "Status", "Result"], rows, [">", "<", "<", "<"])
+    if nudge is not None:
+        print_section("Recovery Nudge")
+        print_block("LLM", nudge)
 
 
 if __name__ == "__main__":

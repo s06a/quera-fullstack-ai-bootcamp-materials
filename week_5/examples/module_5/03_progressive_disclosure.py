@@ -23,7 +23,7 @@ import json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, count_tokens_approx, print_banner
+from llm_client import call_llm, count_tokens_approx, print_banner, print_block, print_kv, print_section, print_table
 
 REGISTRY = [{"name": f"svc_{i}.op_{i}", "desc": f"Internal legacy helper endpoint {i}."} for i in range(18)] + [
     {"name": "jira.create_issue", "desc": "Create a Jira bug ticket with title, project, and severity. Write."},
@@ -39,13 +39,22 @@ def find_tools(query: str, max_results: int = 2) -> list[dict]:
 def main() -> None:
     print_banner("Progressive Disclosure Tool Registry")
     loaded = find_tools("create jira bug ticket", 2)
-    print(f"All {len(REGISTRY)} tools={count_tokens_approx(json.dumps(REGISTRY))} tok vs Lazy 2={count_tokens_approx(json.dumps(loaded))} tok")
-    print(f"Loaded: {[t['name'] for t in loaded]}")
+    print_section("Tool Catalog Budget")
+    print_table(
+        ["Strategy", "Tools Loaded", "est_tokens"],
+        [
+            ["Full registry", len(REGISTRY), count_tokens_approx(json.dumps(REGISTRY))],
+            ["Progressive disclosure", len(loaded), count_tokens_approx(json.dumps(loaded))],
+        ],
+        ["<", ">", ">"],
+    )
+    print_kv("Loaded tools", ", ".join(t["name"] for t in loaded))
     resp = call_llm(
         [{"role": "user", "content": f"Tools: {loaded}\nTask: file a high-severity bug."}],
         max_tokens=40,
     )
-    print(f"LLM plan: {resp.text}")
+    print_section("Live Selection")
+    print_block("LLM Plan", resp.text)
 
 
 if __name__ == "__main__":

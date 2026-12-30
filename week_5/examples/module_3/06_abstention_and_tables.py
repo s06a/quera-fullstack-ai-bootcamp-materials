@@ -26,7 +26,7 @@ import json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, count_tokens_approx, print_banner
+from llm_client import call_llm, count_tokens_approx, print_banner, print_block, print_section, print_table
 
 PLANS = [
     {"plan": "Starter", "monthly_usd": 19, "seats": 2, "sso": False},
@@ -57,9 +57,20 @@ def answer_with_abstain(q: str, score: float, table: str, threshold: float = 0.4
 def main() -> None:
     print_banner("Compact Table Encoding & Abstention Gate")
     md = to_md_table(PLANS)
-    print(f"JSON tokens={count_tokens_approx(json.dumps(PLANS))} vs Markdown tokens={count_tokens_approx(md)}")
-    print(answer_with_abstain("Which plan has SSO?", 0.82, md))
-    print(answer_with_abstain("Do you support quantum keys?", 0.14, md))
+    print_section("Encoding Cost")
+    print_table(
+        ["Format", "est_tokens"],
+        [
+            ["Compact JSON", count_tokens_approx(json.dumps(PLANS))],
+            ["Markdown Table", count_tokens_approx(md)],
+        ],
+        ["<", ">"],
+    )
+    print_section("Encoded Pricing Table")
+    print_block("Markdown", md)
+    print_section("Abstention Gate (threshold=0.45)")
+    print_block("score=0.82 — Which plan has SSO?", answer_with_abstain("Which plan has SSO?", 0.82, md))
+    print_block("score=0.14 — Do you support quantum keys?", answer_with_abstain("Do you support quantum keys?", 0.14, md))
 
 
 if __name__ == "__main__":

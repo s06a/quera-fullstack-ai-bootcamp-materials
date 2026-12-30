@@ -25,7 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, print_banner
+from llm_client import call_llm, format_status, print_banner, print_block, print_json, print_kv, print_section, print_table
 
 
 def execute_with_ledger(ledger: dict, key: str, fn, *args) -> dict:
@@ -41,7 +41,8 @@ def main() -> None:
     tickets = ["Login slow", "Duplicate charge $49 on INV-88", "Dark mode idea"]
     with ThreadPoolExecutor(max_workers=3) as pool:
         flagged = [r for r in pool.map(lambda d: {"doc": d, "dup": "duplicate charge" in d.lower()}, tickets) if r["dup"]]
-    print(f"Flagged: {flagged}")
+    print_section("Map-Reduce Ticket Triage")
+    print_json("Flagged Tickets", flagged)
     ledger: dict = {}
     calls = 0
 
@@ -51,12 +52,22 @@ def main() -> None:
 
     r1 = execute_with_ledger(ledger, "run_7:step_4:refund", refund, "INV-88", 49)
     r2 = execute_with_ledger(ledger, "run_7:step_4:refund", refund, "INV-88", 49)
-    print(f"Call 1={r1} | Retry={r2} | API calls={calls}")
+    print_section("Idempotency Ledger")
+    print_table(
+        ["Attempt", "Invoice", "USD", "Status", "Replayed?"],
+        [
+            ["Call 1", r1["invoice"], f"${r1['usd']}", r1["status"], format_status(not r1["replayed"], "LIVE", "REPLAY")],
+            ["Retry", r2["invoice"], f"${r2['usd']}", r2["status"], format_status(not r2["replayed"], "LIVE", "REPLAY")],
+        ],
+        ["<", "<", ">", "<", "<"],
+    )
+    print_kv("Underlying API calls", calls)
     resp = call_llm(
         [{"role": "user", "content": f"Summarize in one short sentence: {r1}"}],
         max_tokens=40,
     )
-    print(f"Summary: {resp.text}")
+    print_section("Customer Summary")
+    print_block("LLM", resp.text)
 
 
 if __name__ == "__main__":

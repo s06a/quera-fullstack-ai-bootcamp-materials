@@ -35,7 +35,13 @@ def main() -> None:
     noise = sum(1 for ln in lines if ln.startswith("INFO "))
     assert noise <= 5, f"FAIL: kept {noise} INFO lines (expected <= 5)."
     assert any("ERROR disk 94%" in ln for ln in lines), "FAIL: dropped ERROR line!"
-    print(f"PASS: edge-placed rule, noise trimmed to {noise} INFO lines.")
+    print(
+        f"\n  ✓ PASS  Exercise 1.4: Edge-Placed Rule & Log Trimming\n"
+        f"  {'─' * 52}\n"
+        f"    rule_position : window edge\n"
+        f"    info_lines    : {noise} (limit <= 5)\n"
+        f"    error_line    : preserved"
+    )
 
 
 if __name__ == "__main__":

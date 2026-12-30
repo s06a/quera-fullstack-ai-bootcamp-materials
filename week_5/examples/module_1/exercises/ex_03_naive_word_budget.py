@@ -39,7 +39,13 @@ def main() -> None:
     assert not fits_context_window(dense_json, 250, 50), f"FAIL: dense JSON (~{count_tokens_approx(dense_json)} tok) overflows!"
     assert not fits_context_window(persian, 260, 100), f"FAIL: Persian (~{count_tokens_approx(persian)} tok) overflows!"
     assert fits_context_window("short hello world", 100, 20)
-    print("PASS: tokenizer budget + output headroom verified.")
+    print(
+        f"\n  ✓ PASS  Exercise 1.3: Tokenizer Budget & Headroom\n"
+        f"  {'─' * 52}\n"
+        f"    dense_json    : ~{count_tokens_approx(dense_json)} tok -> rejected\n"
+        f"    persian       : ~{count_tokens_approx(persian)} tok -> rejected\n"
+        f"    short_english : ~{count_tokens_approx('short hello world')} tok -> accepted"
+    )
 
 
 if __name__ == "__main__":

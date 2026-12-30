@@ -34,7 +34,12 @@ def main() -> None:
     actual = compute_cost(2_000, 10_000, 1_000)
     expected = (2_000 * 3.00 + 10_000 * 0.30 + 1_000 * 15.00) / 1_000_000
     assert abs(actual - expected) < 1e-9, f"FAIL: got ${actual:.6f}, expected ${expected:.6f}"
-    print(f"PASS: exact request cost = ${actual:.6f}")
+    print(
+        f"\n  ✓ PASS  Exercise 1.5: Token Cost Accounting\n"
+        f"  {'─' * 52}\n"
+        f"    request_cost  : ${actual:.6f}\n"
+        f"    monthly_100k  : ${actual * 100_000:,.2f}"
+    )
 
 
 if __name__ == "__main__":

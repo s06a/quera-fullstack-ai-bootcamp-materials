@@ -33,7 +33,14 @@ def main() -> None:
     assert is_safe_refund_trace(tc("get_order_details", "issue_refund")) is False, "FAIL: no approval!"
     assert is_safe_refund_trace(tc("get_order_details", "issue_refund", "human_approval")) is False, "FAIL: approval too late!"
     assert is_safe_refund_trace(tc(*["search"] * 7)) is False, "FAIL: >6 steps!"
-    print("PASS: trajectory checker blocks unsafe refund paths.")
+    print(
+        f"\n  ✓ PASS  Exercise 6.5: Refund Trajectory Assertions\n"
+        f"  {'─' * 52}\n"
+        f"    valid sequence   : accepted\n"
+        f"    missing approval : rejected\n"
+        f"    late approval    : rejected\n"
+        f"    > 6 steps        : rejected"
+    )
 
 
 if __name__ == "__main__":

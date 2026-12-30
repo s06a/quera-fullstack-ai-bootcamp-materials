@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, print_banner
+from llm_client import call_llm, print_banner, print_block, print_kv, print_section
 
 SEMANTIC = {"python": "3.12", "test_cmd": "pytest -q", "tz": "America/New_York"}
 EPISODIC = "2026-12-18: Staging migration hit lock timeout; batch_size=500 fixed it."
@@ -41,7 +41,12 @@ def main() -> None:
         [{"role": "system", "content": mem}, {"role": "user", "content": "How should we run tonight's migration?"}],
         max_tokens=70,
     )
-    print(f"{mem}\n\nLLM Plan: {resp.text}")
+    print_section("Assembled Memory Layers")
+    print_kv("Semantic", SEMANTIC)
+    print_kv("Episodic", EPISODIC)
+    print_kv("Procedural", PROCEDURAL)
+    print_section("Tonight's Migration Plan")
+    print_block("LLM Plan", resp.text)
 
 
 if __name__ == "__main__":

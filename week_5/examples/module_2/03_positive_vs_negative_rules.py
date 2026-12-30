@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, print_banner
+from llm_client import call_llm, print_banner, print_block, print_kv, print_section
 
 DOCS = "Standard SLA is 99.9%. Maintenance is Sundays 02:00 UTC."
 Q = "What is the refund amount for dedicated-cluster downtime?"
@@ -36,12 +36,16 @@ def main() -> None:
         ("NEGATIVE", "Don't be verbose. Never guess. Do not mention AcmeCorp."),
         ("POSITIVE", "Answer from <docs> in <=2 sentences. If missing, output exactly: INSUFFICIENT_EVIDENCE"),
     ]
+    print_section("Unanswerable Question")
+    print_kv("Docs", DOCS)
+    print_kv("Question", Q)
+    print_section("Responses")
     for label, sys_p in cases:
         resp = call_llm(
             [{"role": "system", "content": sys_p}, {"role": "user", "content": f"<docs>{DOCS}</docs>\nQ: {Q}"}],
             max_tokens=50,
         )
-        print(f"{label:<8} | {resp.text}")
+        print_block(label, resp.text)
 
 
 if __name__ == "__main__":

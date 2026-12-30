@@ -36,7 +36,12 @@ def retrieve(docs: list[dict], tenant_id: str, top_k: int = 2) -> list[dict]:
 def main() -> None:
     hits = retrieve(DOCS, "beta", top_k=2)
     assert len(hits) == 2 and all(d["tenant_id"] == "beta" for d in hits), f"FAIL: got {hits}"
-    print(f"PASS: authorized docs only = {[d['id'] for d in hits]}")
+    print(
+        f"\n  ✓ PASS  Exercise 3.1: Pre-Filter Tenant ACL\n"
+        f"  {'─' * 52}\n"
+        f"    tenant        : beta\n"
+        f"    returned_docs : {[d['id'] for d in hits]}"
+    )
 
 
 if __name__ == "__main__":

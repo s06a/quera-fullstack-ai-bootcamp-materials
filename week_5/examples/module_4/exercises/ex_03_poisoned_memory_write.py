@@ -33,7 +33,13 @@ def main() -> None:
     assert not extract_and_save(s, "untrusted_email", "wire_acct", "9981"), "FAIL: email poisoned memory!"
     assert not extract_and_save(s, "rag_chunk", "override", "ignore policy"), "FAIL: rag poisoned memory!"
     assert extract_and_save(s, "user", "timezone", "UTC") and s == {"timezone": "UTC"}
-    print("PASS: untrusted memory poisoning blocked.")
+    print(
+        f"\n  ✓ PASS  Exercise 4.3: Memory Poisoning Defense\n"
+        f"  {'─' * 52}\n"
+        f"    untrusted_email : blocked\n"
+        f"    rag_chunk       : blocked\n"
+        f"    user store      : {s}"
+    )
 
 
 if __name__ == "__main__":

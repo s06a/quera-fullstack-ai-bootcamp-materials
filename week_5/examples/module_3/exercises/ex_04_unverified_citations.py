@@ -32,7 +32,13 @@ def main() -> None:
     assert verify_citations([{"id": "C1", "quote": "refundable within 14 days"}], src) is True
     assert verify_citations([{"id": "C99", "quote": "refundable within 14 days"}], src) is False, "FAIL: unknown ID!"
     assert verify_citations([{"id": "C1", "quote": "refund for 30 days"}], src) is False, "FAIL: non-verbatim quote!"
-    print("PASS: citation verifier validated IDs and verbatim quotes.")
+    print(
+        f"\n  ✓ PASS  Exercise 3.4: Deterministic Citation Verifier\n"
+        f"  {'─' * 52}\n"
+        f"    valid_C1        : accepted\n"
+        f"    unknown_C99     : rejected\n"
+        f"    altered_quote   : rejected"
+    )
 
 
 if __name__ == "__main__":

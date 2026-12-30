@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, print_banner
+from llm_client import call_llm, format_status, print_banner, print_block, print_section, print_table
 
 
 def main() -> None:
@@ -33,12 +33,21 @@ def main() -> None:
     limit, used = 1000, 760
     trigger, target = int(limit * 0.70), int(limit * 0.35)
     pinned = ["Do NOT edit auth.py", "Keep p95 < 150ms", "Branch: fix/checkout-pool"]
-    print(f"used={used}/{limit} | trigger={trigger} | target={target} | compact={used >= trigger}")
+    print_section("Compaction Trigger")
+    print_table(
+        ["Used", "Limit", "Trigger (70%)", "Target (35%)", "Compact?"],
+        [[used, limit, trigger, target, format_status(used >= trigger, "YES", "NO")]],
+        [">", ">", ">", ">", "<"],
+    )
     resp = call_llm(
         [{"role": "user", "content": "Summarize in 2 bullets (Confirmed Facts, Open Issues): DB pool exhausted; auth.py untouched; retry pending."}],
         max_tokens=60,
     )
-    print(f"Pinned : {pinned}\nSummary: {resp.text}")
+    print_section("Verbatim Pinned Invariants")
+    for item in pinned:
+        print(f"  • {item}")
+    print_section("Structured Summary")
+    print_block("LLM Summary", resp.text)
 
 
 if __name__ == "__main__":

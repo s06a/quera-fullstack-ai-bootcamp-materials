@@ -45,7 +45,12 @@ def main() -> None:
     common = shared_prefix_chars(m1[0]["content"], m2[0]["content"])
     assert common >= len(STATIC_POLICY), f"FAIL: shared prefix={common} chars (expected >= {len(STATIC_POLICY)})."
     assert "usr_1" in m1[1]["content"] and "req_a" in m1[1]["content"], "FAIL: keep metadata in user message."
-    print(f"PASS: shared prefix={common} chars; volatile metadata moved to user turn.")
+    print(
+        f"\n  ✓ PASS  Exercise 1.1: Prefix KV-Cache Layout\n"
+        f"  {'─' * 52}\n"
+        f"    shared_prefix : {common} chars (policy={len(STATIC_POLICY)})\n"
+        f"    metadata      : moved to user turn"
+    )
 
 
 if __name__ == "__main__":

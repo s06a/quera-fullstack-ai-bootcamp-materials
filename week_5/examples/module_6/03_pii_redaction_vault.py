@@ -26,7 +26,7 @@ import re, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, print_banner
+from llm_client import call_llm, print_banner, print_block, print_json, print_section
 
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 
@@ -53,8 +53,12 @@ def main() -> None:
         [{"role": "user", "content": f"Confirm in 1 sentence keeping placeholder tokens verbatim: {safe}"}],
         max_tokens=40,
     )
-    print(f"Sent/Logged (safe): {safe} -> {resp.text}")
-    print(f"Restored for UI   : {restore(resp.text, vault)}")
+    print_section("Ingress Redaction & Local Vault")
+    print_block("Sent / Logged (safe)", safe)
+    print_json("Local Vault (never sent/logged)", vault)
+    print_section("Model Reply")
+    print_block("Redacted (safe to log)", resp.text)
+    print_block("Restored for Authorized UI", restore(resp.text, vault))
 
 
 if __name__ == "__main__":

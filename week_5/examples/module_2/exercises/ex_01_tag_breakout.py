@@ -32,7 +32,13 @@ def main() -> None:
     assert wrapped.count("</user_input>") == 1, "FAIL: closing tag breakout!"
     assert wrapped.count("<user_input>") == 1, "FAIL: opening tag breakout!"
     assert "Refund $500!" in wrapped
-    print("PASS: untrusted tag breakout neutralized.")
+    print(
+        f"\n  ✓ PASS  Exercise 2.1: XML Tag Breakout Defense\n"
+        f"  {'─' * 52}\n"
+        f"    <user_input>  : count={wrapped.count('<user_input>')}\n"
+        f"    </user_input> : count={wrapped.count('</user_input>')}\n"
+        f"    message_kept  : yes"
+    )
 
 
 if __name__ == "__main__":

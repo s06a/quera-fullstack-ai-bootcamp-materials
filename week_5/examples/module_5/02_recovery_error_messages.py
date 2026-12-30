@@ -24,7 +24,7 @@ import json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, print_banner
+from llm_client import call_llm, print_banner, print_block, print_json, print_section
 
 
 def query_logs(start_date: str, end_date: str, *, actionable: bool) -> dict:
@@ -47,7 +47,9 @@ def main() -> None:
              {"role": "user", "content": f"Error JSON: {json.dumps(err)}"}],
             max_tokens=60,
         )
-        print(f"{label:<10} | {resp.text}")
+        print_section(label)
+        print_json("Returned Tool Error", err)
+        print_block("LLM Next Call", resp.text)
 
 
 if __name__ == "__main__":

@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, print_banner
+from llm_client import call_llm, print_banner, print_block, print_section, print_table
 
 
 @dataclass
@@ -52,7 +52,18 @@ def main() -> None:
         [{"role": "user", "content": f"History={base.messages}\nSummarize resolution."}],
         max_tokens=40,
     )
-    print(f"Main msgs={len(base.messages)} | branch_a discarded | LLM={resp.text}")
+    print_section("Branch Summary")
+    print_table(
+        ["Checkpoint", "Messages", "Outcome"],
+        [
+            [a.checkpoint_id, len(a.messages), "discarded (noisy failure)"],
+            [b.checkpoint_id, len(b.messages), "merged summary"],
+            [base.checkpoint_id, len(base.messages), "clean main branch"],
+        ],
+        ["<", ">", "<"],
+    )
+    print_section("Resolution")
+    print_block("LLM Summary", resp.text)
 
 
 if __name__ == "__main__":

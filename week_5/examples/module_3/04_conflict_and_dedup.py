@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, print_banner
+from llm_client import call_llm, format_status, print_banner, print_block, print_kv, print_section, print_table
 
 CHUNKS = [
     {"id": "p_old", "policy_family": "annual_refund", "authority": 1, "effective_date": "2024-01-01", "status": "deprecated", "text": "Annual plans: 30-day refund window."},
@@ -49,13 +49,24 @@ def resolve_latest(chunks: list[dict]) -> list[dict]:
 def main() -> None:
     print_banner("Deduplication & Policy Conflict Resolution")
     clean = resolve_latest(CHUNKS)
-    print(f"Input={len(CHUNKS)} -> Active unique={len(clean)}: {[c['id'] for c in clean]}")
+    kept_ids = {c["id"] for c in clean}
+    print_section("Policy Conflict Resolution")
+    print_table(
+        ["ID", "Family", "Auth", "Effective", "Status", "Kept?"],
+        [
+            [c["id"], c["policy_family"], c["authority"], c["effective_date"], c["status"], format_status(c["id"] in kept_ids, "KEEP", "DROP")]
+            for c in CHUNKS
+        ],
+        ["<", "<", ">", "<", "<", "<"],
+    )
+    print_kv("Reduction", f"{len(CHUNKS)} chunks -> {len(clean)} active unique")
     ctx = "\n".join(c["text"] for c in clean)
     resp = call_llm(
         [{"role": "user", "content": f"Policies:\n{ctx}\nWhat is the annual refund window?"}],
         max_tokens=30,
     )
-    print(f"LLM Answer: {resp.text}")
+    print_section("Live Query")
+    print_block("LLM Answer", resp.text)
 
 
 if __name__ == "__main__":

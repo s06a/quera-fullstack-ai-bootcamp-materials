@@ -31,7 +31,13 @@ def main() -> None:
     out = wrap_log_output(raw, "log_55", max_lines=30)
     assert len(out.splitlines()) <= 32, f"FAIL: {len(out.splitlines())} lines (expected <= 32)."
     assert "Redis refused" in out and "log_55" in out, "FAIL: missing error line or log_id pointer!"
-    print(f"PASS: compacted 183 lines -> {len(out.splitlines())} lines.")
+    print(
+        f"\n  ✓ PASS  Exercise 5.2: Compacted Build Log\n"
+        f"  {'─' * 52}\n"
+        f"    lines       : 183 -> {len(out.splitlines())} (limit <= 32)\n"
+        f"    error_line  : preserved\n"
+        f"    log_id      : log_55"
+    )
 
 
 if __name__ == "__main__":

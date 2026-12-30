@@ -39,7 +39,13 @@ def main() -> None:
     assert allow_sensitive_tool(clean, False) is True
     assert allow_sensitive_tool(tainted, False) is False, "FAIL: tainted context bypassed approval!"
     assert allow_sensitive_tool(tainted, True) is True
-    print("PASS: taint-gated approval enforced.")
+    print(
+        f"\n  ✓ PASS  Exercise 6.2: Taint-Gated Tool Approval\n"
+        f"  {'─' * 52}\n"
+        f"    clean, unapproved   : allowed\n"
+        f"    tainted, unapproved : blocked\n"
+        f"    tainted, approved   : allowed"
+    )
 
 
 if __name__ == "__main__":

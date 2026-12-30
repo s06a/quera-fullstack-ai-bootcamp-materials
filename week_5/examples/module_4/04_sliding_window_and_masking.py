@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, estimate_messages_tokens, print_banner
+from llm_client import call_llm, estimate_messages_tokens, print_banner, print_block, print_section, print_table
 
 
 def mask_old(messages: list[dict], keep_recent: int = 1) -> list[dict]:
@@ -47,13 +47,24 @@ def main() -> None:
         {"role": "tool", "artifact_id": "run_3", "content": "FAIL test_checkout: TimeoutError"},
     ]
     masked = mask_old(msgs, keep_recent=1)
-    print(f"Tokens: raw={estimate_messages_tokens(msgs)} -> masked={estimate_messages_tokens(masked)}")
-    print(f"Masked sample: {masked[1]['content']}")
+    print_section("Token Reduction")
+    print_table(
+        ["State", "est_tokens"],
+        [
+            ["Raw history", estimate_messages_tokens(msgs)],
+            ["After masking", estimate_messages_tokens(masked)],
+        ],
+        ["<", ">"],
+    )
+    print_section("Observation Samples")
+    print_block("Masked (run_1)", masked[1]["content"])
+    print_block("Kept verbatim (run_3)", masked[3]["content"])
     resp = call_llm(
         [{"role": "user", "content": "\n".join(m["content"] for m in masked)}],
         max_tokens=30,
     )
-    print(f"LLM Answer: {resp.text}")
+    print_section("Live Query")
+    print_block("LLM Answer", resp.text)
 
 
 if __name__ == "__main__":

@@ -26,7 +26,7 @@ import json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from llm_client import call_llm, print_banner, strip_json_fences
+from llm_client import call_llm, format_status, print_banner, print_block, print_json, print_kv, print_section, strip_json_fences
 
 RANKED = [
     ("C1", "Annual plans may be refunded within 14 days of purchase."),
@@ -50,7 +50,8 @@ def verify_citations(output: dict, source_map: dict[str, str]) -> list[str]:
 def main() -> None:
     print_banner("Edge Packing & Deterministic Citation Check")
     packed = RANKED[0::2] + list(reversed(RANKED[1::2]))
-    print("Packed order:", [k for k, _ in packed])
+    print_section("Evidence Packing")
+    print_kv("Packed order", " -> ".join(k for k, _ in packed))
     block = "\n".join(f'<evidence id="{k}">{v}</evidence>' for k, v in packed)
     resp = call_llm(
         [{"role": "system", "content": 'Return raw JSON only (no Markdown fences): {"answer":"...","citations":[{"id":"C1","quote":"exact verbatim substring"}]}'},
@@ -58,7 +59,13 @@ def main() -> None:
         max_tokens=150,
     )
     data = json.loads(strip_json_fences(resp.text))
-    print(f"Answer={data['answer']} | Issues={verify_citations(data, dict(RANKED)) or 'NONE'}")
+    issues = verify_citations(data, dict(RANKED))
+    print_section("Grounded Output & Verification")
+    print_block("Answer", data["answer"])
+    print_json("Citations", data.get("citations", []))
+    print_kv("Citation check", format_status(not issues, "NONE (verbatim verified)", f"{len(issues)} issue(s)"))
+    for issue in issues:
+        print_kv("  Issue", issue)
 
 
 if __name__ == "__main__":

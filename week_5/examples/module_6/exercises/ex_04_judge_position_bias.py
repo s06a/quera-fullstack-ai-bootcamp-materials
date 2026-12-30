@@ -35,7 +35,12 @@ def main() -> None:
     consistent = lambda x, y: "FIRST" if "14d" in x else ("SECOND" if "14d" in y else "TIE")
     assert debiased_winner("30d", "14d", consistent) == "B"
     assert debiased_winner("14d", "30d", consistent) == "A"
-    print("PASS: position-swapped judge catches bias.")
+    print(
+        f"\n  ✓ PASS  Exercise 6.4: Position-Debiased Judge\n"
+        f"  {'─' * 52}\n"
+        f"    biased judge     : TIE (caught bias)\n"
+        f"    consistent judge : picks 14d in both orders"
+    )
 
 
 if __name__ == "__main__":

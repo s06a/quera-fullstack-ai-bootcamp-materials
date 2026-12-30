@@ -29,7 +29,11 @@ def main() -> None:
     assert "insufficient_evidence" in low, "FAIL: specify exact token INSUFFICIENT_EVIDENCE."
     assert any(k in low for k in ("sentence", "word")), "FAIL: add explicit length budget."
     assert low.count("don't") + low.count("do not") + low.count("never") == 0, "FAIL: remove negative rules."
-    print("PASS: positive output contract verified.")
+    print(
+        f"\n  ✓ PASS  Exercise 2.2: Positive Output Contract\n"
+        f"  {'─' * 52}\n"
+        f"    prompt : {POSITIVE_SYSTEM_PROMPT}"
+    )
 
 
 if __name__ == "__main__":

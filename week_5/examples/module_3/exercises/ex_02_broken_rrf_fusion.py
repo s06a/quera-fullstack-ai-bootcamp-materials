@@ -32,7 +32,11 @@ def main() -> None:
     vec = {"doc_both": 0.91, "doc_vec": 0.89, "doc_noise_kw": 0.10}
     fused = fuse_rankings(bm25, vec, k=60)
     assert fused[0] == "doc_both", f"FAIL: expected 'doc_both' first, got {fused}"
-    print(f"PASS: RRF fused ranking = {fused}")
+    print(
+        f"\n  ✓ PASS  Exercise 3.2: Reciprocal Rank Fusion\n"
+        f"  {'─' * 52}\n"
+        f"    rrf_ranking : {' > '.join(fused)}"
+    )
 
 
 if __name__ == "__main__":

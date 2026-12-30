@@ -37,7 +37,11 @@ def main() -> None:
     ]
     trimmed = trim_to_budget(history, [{"role": "system", "content": "Helper"}], max_recent=2)
     assert trimmed[1]["role"] != "tool", f"FAIL: orphaned tool message: {trimmed}"
-    print(f"PASS: roles = {[m['role'] for m in trimmed]}")
+    print(
+        f"\n  ✓ PASS  Exercise 4.1: Orphaned Tool Message Guard\n"
+        f"  {'─' * 52}\n"
+        f"    trimmed_roles : {[m['role'] for m in trimmed]}"
+    )
 
 
 if __name__ == "__main__":

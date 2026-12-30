@@ -35,7 +35,14 @@ def main() -> None:
     k_reord = make_app_cache_key("acme", "admin", "Q4 rev", {"a": 1, "b": 2})
     k_view = make_app_cache_key("acme", "viewer", "Q4 rev", {"a": 1, "b": 2})
     assert k_acme != k_beta and k_acme != k_view and k_acme == k_reord, "FAIL: cache key leak or nondeterminism!"
-    print("PASS: tenant-isolated, ACL-scoped, deterministic cache keys.")
+    print(
+        f"\n  ✓ PASS  Exercise 6.1: Tenant-Scoped Cache Keys\n"
+        f"  {'─' * 52}\n"
+        f"    acme_admin  : {k_acme[:16]}...\n"
+        f"    beta_admin  : {k_beta[:16]}... (isolated)\n"
+        f"    acme_viewer : {k_view[:16]}... (ACL scoped)\n"
+        f"    reordered   : identical hash"
+    )
 
 
 if __name__ == "__main__":
