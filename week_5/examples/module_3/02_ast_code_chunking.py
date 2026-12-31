@@ -52,7 +52,7 @@ def main() -> None:
         print_block(ch["id"], ch["text"])
     resp = call_llm(
         [{"role": "user", "content": f"{chunks[1]['text']}\n\nWhat discount do VIP customers get?"}],
-        max_tokens=40,
+        max_tokens=100,
     )
     print_section("Query on charge_customer")
     print_block("LLM Answer", resp.text)
