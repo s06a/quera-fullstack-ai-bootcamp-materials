@@ -1,21 +1,5 @@
-# Week 5: Applied Context Engineering
+# Quera Fullstack AI Bootcamp
 
-Slides, runnable Python demos, and hands-on debugging exercises for **Applied Context Engineering (Modules 1–6)**.
-
-All LLM demos call any **OpenAI-compatible Chat Completions API** (OpenAI, AvalAI, OpenRouter, Ollama, vLLM, etc.) live—an `OPENAI_API_KEY` is required.
-
-## Course Contents
-
-| Module | Topic | Slides | Demos | Exercises |
-| --- | --- | --- | --- | --- |
-| 1 | Context Anatomy, Attention Physics & Token Economics | [module_1.md](week_5/slides/module_1.md) | [module_1/](week_5/examples/module_1/) (6) | [exercises/](week_5/examples/module_1/exercises/) (5) |
-| 2 | Prompt Engineering as Software Architecture | [module_2.md](week_5/slides/module_2.md) | [module_2/](week_5/examples/module_2/) (6) | [exercises/](week_5/examples/module_2/exercises/) (5) |
-| 3 | Retrieval, Grounding & Dynamic Context Assembly | [module_3.md](week_5/slides/module_3.md) | [module_3/](week_5/examples/module_3/) (6) | [exercises/](week_5/examples/module_3/exercises/) (5) |
-| 4 | Context Lifecycle, Memory Systems & Compaction | [module_4.md](week_5/slides/module_4.md) | [module_4/](week_5/examples/module_4/) (6) | [exercises/](week_5/examples/module_4/exercises/) (5) |
-| 5 | Tool Schemas, State Machines & Agentic Context | [module_5.md](week_5/slides/module_5.md) | [module_5/](week_5/examples/module_5/) (6) | [exercises/](week_5/examples/module_5/exercises/) (5) |
-| 6 | Caching, Latency, Security, Evals & Capstone | [module_6.md](week_5/slides/module_6.md) | [module_6/](week_5/examples/module_6/) (6) | [exercises/](week_5/examples/module_6/exercises/) (5) |
-
-## Repository Structure
 
 ```text
 .
